@@ -840,11 +840,13 @@
 				gameState.achievementConditions.highScorePaper = true;
 			}
 			
-			// ★★★ 修改：幸运儿 - 三位大牛审稿人（expert）的一致改进 ★★★
-			const allExpertWithImprovement = results.every(r => 
-				r.reviewer.type === 'expert' && r.improvement > 0
-			);
-			
+			// 仅同一篇稿件的三位大牛都给出改进时触发，与是否录用无关。
+			if (results.length !== 3) return;
+			if (results.every(r => r.reviewer.type === 'expert' && r.improvement > 0)) {
+				gameState.achievementConditions.unanimousImprovement = true;
+				awardGameAchievement('🍀 幸运儿');
+			}
+
 			// 全部坏审稿人
 			if (results.every(r => r.reviewer.type === 'hostile' || r.reviewer.type === 'questions')) {
 				gameState.achievementConditions.allBadReviewers = true;
@@ -980,18 +982,18 @@
 					let improvementHtml = '';
 					if (r.improvement > 0) {
 						const typeName = r.improvementType === 'idea' ? 'Idea' : r.improvementType === 'exp' ? '实验' : '写作';
-						improvementHtml = `<div style="font-size:0.7rem;color:var(--success-color);margin-top:3px;">💡 改进建议：${typeName}+${r.improvement}</div>`;
+						improvementHtml = `<div style="font-size:0.78rem;color:var(--success-color);margin-top:3px;">💡 改进建议：${typeName}+${r.improvement}</div>`;
 					}
 					
-					html += `<div style="padding:8px;background:var(--light-bg);border-radius:6px;margin-bottom:6px;font-size:0.85rem;border-left:3px solid ${color};">
-						<div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+					html += `<div class="review-report" style="--decision: ${color};">
+						<div style="display:flex;justify-content:space-between;gap:3px 8px;flex-wrap:wrap;margin-bottom:4px;">
 							<strong>审稿人${idx + 1}: ${r.reviewer.name}</strong>
-							<span style="color:${color};font-weight:600;">${r.decision}(${r.score > 0 ? '+' : ''}${r.score})</span>
+							<span class="review-decision">${r.decision}(${r.score > 0 ? '+' : ''}${r.score})</span>
 						</div>
-						<div style="font-size:0.7rem;color:var(--text-secondary);margin-bottom:3px;">
-							📐 权重: ${r.weightInfo} → 有效分<strong>${r.effectiveScore}</strong>
+						<div style="font-size:0.78rem;color:var(--text-secondary);margin-bottom:3px;">
+							📐 权重: ${r.weightInfo} → <span class="review-effective">有效分<strong>${r.effectiveScore}</strong></span>
 						</div>
-						<div style="font-size:0.65rem;color:var(--text-secondary);margin-bottom:3px;">
+						<div style="font-size:0.78rem;color:var(--text-secondary);margin-bottom:3px;">
 							📊 阈值: Reject&lt;${r.thresholds.reject}${thresholdChanged ? `<span style="color:var(--info-color);">(原${baseThreshold.reject})</span>` : ''}, 
 							BL&lt;${r.thresholds.borderline}${thresholdChanged ? `<span style="color:var(--info-color);">(原${baseThreshold.borderline})</span>` : ''}
 						</div>
@@ -1010,8 +1012,8 @@
 				// ==================== 第一页：录用结果 + PC决定 + 分数变化 ====================
 				pageTitle = '📝 论文结果 (1/3)';
 				
-				html += renderFinalResult(accepted, acceptType, confInfo, totalReviewScore, borderlineChance);
-				html += renderPCMetaReview(totalReviewScore, accepted, acceptType, borderlineChance, adjustment, paper.submittedScore);
+				html += renderFinalResult(accepted, acceptType, confInfo);
+				html += renderPCMetaReview(totalReviewScore, accepted, acceptType, borderlineChance);
 				html += renderScoreChangeInfo(beforeScores, afterScores, results, ideaDecay, expDecay);
 
 				showModal(pageTitle, html, [
@@ -1156,46 +1158,31 @@
 			
 			const netColor = netChange > 0 ? 'var(--success-color)' : netChange < 0 ? 'var(--danger-color)' : 'var(--text-secondary)';
 			
-			let html = `<div style="padding:12px;background:linear-gradient(135deg,rgba(108,92,231,0.1),rgba(116,185,255,0.1));border-radius:8px;margin-bottom:12px;font-size:0.85rem;border:1px solid var(--border-color);">
-				<div style="font-weight:600;color:var(--primary-color);margin-bottom:10px;">
-					<i class="fas fa-chart-line"></i> 论文分数变化（投稿时 → 现在）
-				</div>`;
-			
-			// 衰减信息
+			let html = `<div class="review-change">
+				<div class="review-heading"><i class="fas fa-chart-line"></i> 论文分数变化（投稿时 → 现在）</div>`;
+
 			if (gameState.noDecay) {
-				html += `<div style="margin-bottom:8px;padding:8px;background:rgba(0,184,148,0.1);border-radius:6px;border-left:3px solid var(--success-color);">
-					<div style="font-size:0.8rem;color:var(--success-color);">🔮 预见未来热点生效，分数不衰减</div>
-				</div>`;
+				html += '<div class="review-gain">🔮 预见未来热点生效，分数不衰减</div>';
 			} else if (totalDecay > 0) {
-				html += `<div style="margin-bottom:8px;padding:8px;background:rgba(225,112,85,0.1);border-radius:6px;border-left:3px solid var(--danger-color);">
-					<div style="font-size:0.8rem;color:var(--danger-color);">
-						⏳ 时效性降低（4个月累计）：Idea-${ideaDecay}, 实验-${expDecay}
-					</div>
-				</div>`;
+				html += `<div class="review-loss">⏳ 时效性降低（4个月累计）：<span>Idea -${ideaDecay}</span>、<span>实验 -${expDecay}</span></div>`;
 			}
-						
-			// 改进信息
+
 			if (improvements.length > 0) {
-				html += `<div style="margin-bottom:8px;padding:8px;background:rgba(0,184,148,0.1);border-radius:6px;border-left:3px solid var(--success-color);">
-					<div style="font-size:0.8rem;color:var(--success-color);">💡 审稿人建议：`;
-				improvements.forEach(imp => {
+				const advice = improvements.map(imp => {
 					const typeName = imp.improvementType === 'idea' ? 'Idea' : imp.improvementType === 'exp' ? '实验' : '写作';
-					html += `${imp.reviewer.name}(${typeName}+${imp.improvement}) `;
+					return `<span>${imp.reviewer.name}（${typeName}+${imp.improvement}）</span>`;
 				});
-				html += `</div></div>`;
+				html += `<div class="review-gain">💡 审稿人建议：${advice.join(' ')}</div>`;
 			}
-			
-			html += `<div style="text-align:center;padding:8px;background:var(--card-bg);border-radius:6px;border:1px solid var(--border-color);">
-				投稿时：<strong>${beforeScores.total}</strong> → 现在：<span style="color:${netColor};font-weight:600;">${afterScores.total}</span>
-				（净变化：<span style="color:${netColor};">${netChange >= 0 ? '+' : ''}${netChange}</span>）
-			</div>`;
-			
-			html += '</div>';
-			return html;
+
+			return html + `<div class="review-change-total">
+				<span>投稿时 <strong>${beforeScores.total}</strong> → 现在 <strong style="color:${netColor}">${afterScores.total}</strong></span>
+				<span>净变化 <strong style="color:${netColor}">${netChange >= 0 ? '+' : ''}${netChange}</strong></span>
+			</div></div>`;
 		}
 
 		/*** 渲染PC Meta Review*/
-		function renderPCMetaReview(totalReviewScore, accepted, acceptType, borderlineChance, adjustment, paperScore) {
+		function renderPCMetaReview(totalReviewScore, accepted, acceptType, borderlineChance) {
 			let pcDecisionText, pcReasonText;
 			
 			if (totalReviewScore >= 1) {
@@ -1223,35 +1210,18 @@
 			}
 			
 			let blInfo = '';
-			if (borderlineChance !== null) {
+			if (borderlineChance != null) {
 				const chancePercent = (borderlineChance * 100).toFixed(0);
-				const sourceText = adjustment.adjustmentEnabled 
-					? `基础${(adjustment.borderlineBaseRate * 100).toFixed(0)}%+分数修正` 
-					: '基于论文分数计算';
-				blInfo = `
-				<div style="font-size:0.75rem;color:var(--text-secondary);margin-top:6px;padding-top:6px;border-top:1px dashed var(--border-color);">
-					💡 Borderline录取概率：${chancePercent}%（${sourceText}）
-				</div>`;
+				const half = totalReviewScore === -1 ? '，总审稿分为 -1，概率已减半' : '';
+				blInfo = `<div class="review-chance">💡 Borderline 录取概率 ${chancePercent}%（已计入分数修正和会议波动${half}）</div>`;
 			}
-			
-			// ★★★ 修改：white 改为 var(--card-bg)，添加边框 ★★★
-			return `
-			<div style="padding:12px;background:linear-gradient(135deg,rgba(155,89,182,0.1),rgba(108,92,231,0.1));border-radius:8px;margin-bottom:12px;border:1px solid rgba(155,89,182,0.3);">
-				<div style="font-weight:600;color:#9b59b6;margin-bottom:8px;">
-					<i class="fas fa-user-tie"></i> PC Meta Review
-				</div>
-				<div style="background:var(--card-bg);border-radius:6px;padding:10px;border:1px solid var(--border-color);">
-					<div style="font-size:0.8rem;margin-bottom:6px;">
-						<strong>总审稿分：</strong>${totalReviewScore}（${totalReviewScore >= 1 ? '偏正面' : totalReviewScore === 0 ? '中立' : '偏负面'}）
-					</div>
-					<div style="font-size:0.8rem;margin-bottom:6px;">
-						<strong>综合评估：</strong>${pcReasonText}
-					</div>
-					<div style="font-size:0.85rem;">
-						<strong>PC决定：</strong>${pcDecisionText}
-					</div>
-					${blInfo}
-				</div>
+
+			return `<div class="review-meta">
+				<div class="review-heading"><i class="fas fa-user-tie"></i> PC Meta Review</div>
+				<div><strong>总审稿分：</strong>${totalReviewScore}（${totalReviewScore >= 1 ? '偏正面' : totalReviewScore === 0 ? '中立' : '偏负面'}）</div>
+				<div><strong>综合评估：</strong>${pcReasonText}</div>
+				<div><strong>PC决定：</strong>${pcDecisionText}</div>
+				${blInfo}
 			</div>`;
 		}
 
@@ -1274,28 +1244,17 @@
 		}
 
 		/*** 渲染最终结果*/
-		function renderFinalResult(accepted, acceptType, confInfo, totalReviewScore, borderlineChance) {
-			if (accepted) {
-				const colors = { 'Poster': '#74b9ff', 'Oral': '#fdcb6e', 'Best Paper': '#fd79a8' };
-				return `
-				<div style="text-align:center;padding:12px;background:linear-gradient(135deg,${colors[acceptType]}33,${colors[acceptType]}66);border-radius:10px;">
-					<div style="font-size:1.8rem;margin-bottom:8px;">🎉</div>
-					<div style="font-size:1.1rem;font-weight:700;color:${colors[acceptType]};">
-						恭喜！论文被 ${confInfo.name} ${confInfo.year} 接收为 ${acceptType}！
-					</div>
-				</div>`;
-			} else {
-				return `
-				<div style="text-align:center;padding:12px;background:rgba(225,112,85,0.15);border-radius:10px;">
-					<div style="font-size:1.8rem;margin-bottom:8px;">😢</div>
-					<div style="font-size:1.1rem;font-weight:700;color:var(--danger-color);">
-						很遗憾，论文被 ${confInfo.name} ${confInfo.year} 拒稿了
-					</div>
-					<div style="margin-top:6px;font-size:0.85rem;color:var(--text-secondary);">
-						可根据审稿意见修改后重投其他会议
-					</div>
-				</div>`;
-			}
+		function renderFinalResult(accepted, acceptType, confInfo) {
+			const tone = accepted ? ({ 'Oral': 'oral', 'Best Paper': 'best' }[acceptType] || 'poster') : 'rejected';
+			const conference = `<span>${confInfo.name} ${confInfo.year}</span>`;
+			const result = accepted
+				? `恭喜！论文被 ${conference} 接收为 <span>${acceptType}！</span>`
+				: `很遗憾，论文被 ${conference} 拒稿了`;
+			return `<div class="review-verdict ${tone}">
+				<div aria-hidden="true">${accepted ? '🎉' : '😢'}</div>
+				<strong>${result}</strong>
+				${accepted ? '' : '<small>可根据审稿意见修改后重投其他会议</small>'}
+			</div>`;
 		}
 
 		// ==================== 辅助函数 ====================

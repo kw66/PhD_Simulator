@@ -3,7 +3,7 @@
 		let currentSlide = 0;
 		let totalSlides = 9;  // ★★★ 修改：减少到9页（去掉重要的第一次）★★★
 		let touchStartX = 0;
-		let touchEndX = 0;
+		let touchStartY = 0;
 
 		// ==================== 角色自述语录 ====================
 		const CHARACTER_QUOTES = {
@@ -143,6 +143,10 @@
 			// 创建全屏容器
 			const container = document.createElement('div');
 			container.id = 'career-summary-container';
+			container.setAttribute('role', 'dialog');
+			container.setAttribute('aria-modal', 'true');
+			container.setAttribute('aria-label', '生涯回顾');
+			setGameBackgroundInert(true);
 			container.innerHTML = generateCareerSummaryHTML();
 			document.body.appendChild(container);
 
@@ -159,32 +163,29 @@
 
 			// 延迟显示动画
 			setTimeout(() => {
+				if (!container.isConnected || container.inert) return;
 				container.classList.add('visible');
+				container.querySelector('.close-summary-btn').focus({ preventScroll: true });
 				// 启动粒子动画
 				startParticleAnimation();
 			}, 50);
 		}
 
 		// 关闭生涯总结
-		function closeCareerSummary() {
+		function closeCareerSummary(restart = false) {
 			const container = document.getElementById('career-summary-container');
-			if (container) {
-				container.classList.remove('visible');
-				stopParticleAnimation();
-				setTimeout(() => {
-					container.remove();
-					document.removeEventListener('keydown', handleKeyDown);
-					// ★★★ 移除生涯总结样式，防止影响主游戏 ★★★
-					const styles = document.getElementById('career-summary-styles');
-					if (styles) {
-						styles.remove();
-					}
-					// 返回结局弹窗
-					if (currentEndingData) {
-						showEndingModal(currentEndingData.title, currentEndingData.desc, currentEndingData.emoji, currentEndingData.endingType);
-					}
-				}, 300);
-			}
+			if (!container || container.inert) return;
+			container.inert = true;
+			container.classList.remove('visible');
+			stopParticleAnimation();
+			document.removeEventListener('keydown', handleKeyDown);
+			setTimeout(() => {
+				container.remove();
+				document.getElementById('career-summary-styles')?.remove();
+				setGameBackgroundInert(false);
+				if (restart) restartGame();
+				else returnToEnding();
+			}, 300);
 		}
 
 		// 生成HTML
@@ -206,27 +207,21 @@
 					<canvas id="particles-canvas" class="particles-canvas"></canvas>
 					<div class="slides-container" style="transform: translateX(0%);">
 						${slides.map((slide, index) => `
-							<div class="slide slide-${index + 1}" data-index="${index}">
+							<div class="slide slide-${index + 1}" ${index === 0 ? '' : 'inert'} data-index="${index}">
 								${slide}
 							</div>
 						`).join('')}
 					</div>
 					<div class="slide-indicators">
 						${slides.map((_, index) => `
-							<div class="indicator ${index === 0 ? 'active' : ''}" onclick="goToSlide(${index})"></div>
+							<button type="button" class="indicator ${index === 0 ? 'active' : ''}" aria-label="第${index + 1}页" aria-current="${index === 0}" onclick="goToSlide(${index})"></button>
 						`).join('')}
 					</div>
-					<div class="slide-nav">
-						<button class="nav-btn prev-btn" onclick="prevSlide()" style="visibility: hidden;">
-							<i class="fas fa-chevron-left"></i>
-						</button>
-						<button class="nav-btn next-btn" onclick="nextSlide()">
-							<i class="fas fa-chevron-right"></i>
-						</button>
-					</div>
-					<button class="close-summary-btn" onclick="closeCareerSummary()">
-						<i class="fas fa-times"></i>
-					</button>
+				<div class="slide-nav">
+					<button type="button" class="nav-btn prev-btn" aria-label="上一页" onclick="prevSlide()" style="visibility:hidden;"></button>
+					<button type="button" class="nav-btn next-btn" aria-label="下一页" onclick="nextSlide()"></button>
+				</div>
+				<button type="button" class="close-summary-btn" aria-label="返回结局" onclick="closeCareerSummary()">×</button>
 				</div>
 			`;
 		}
@@ -248,7 +243,7 @@
 			// ★★★ 新增：计算入学年份和结束年份 ★★★
 			const baseYear = 2030;  // 游戏基准年份（2030年9月入学）
 			const entryYear = baseYear;
-			const endYear = baseYear + years + (months > 0 ? 1 : 0);
+			const endYear = getRealYear(gameState.year, gameState.month);
 			const entryYearText = `${entryYear}年9月`;
 			const endYearText = `${endYear}年${((gameState.month - 1 + 8) % 12) + 1}月`;
 
@@ -1040,8 +1035,7 @@
 								`).join('')}
 							</div>
 							<div class="achievement-summary animate-fade-up delay-2">
-								<div class="summary-ring">
-									<div class="ring-fill" style="--percent: ${Math.min(100, achievements.length * 2)}"></div>
+								<div class="summary-ring" style="--percent: ${achievements.length / ALL_ACHIEVEMENTS.length * 100}">
 									<div class="ring-text">${achievements.length}</div>
 								</div>
 								<div class="summary-label">成就达成</div>
@@ -1072,33 +1066,12 @@
 
 			// ★★★ 新增：计算入学和毕业年份 ★★★
 			const baseYear = 2030;  // 2030年9月入学
-			const years = Math.floor(gameState.totalMonths / 12);
-			const months = gameState.totalMonths % 12;
-			const gradYear = baseYear + years + (months > 0 ? 1 : 0);
+			const gradYear = getRealYear(gameState.year, gameState.month);
 			const gradMonth = ((gameState.month - 1 + 8) % 12) + 1;
 
 			// ★★★ 判断是否为毕业结局 ★★★
 			const graduationEndings = ['master', 'excellent_master', 'phd', 'excellent_phd', 'green_pepper', 'become_advisor', 'academic_star', 'future_academician', 'nobel_start', 'true_phd', 'true_devotion', 'true_life', 'true_nobel_start'];
 			const isGraduated = graduationEndings.includes(currentEndingData?.endingType);
-
-			// ★★★ 新增：计算中稿率 ★★★
-			const acceptRate = gameState.totalSubmissions > 0
-				? Math.round((gameState.totalAccepts / gameState.totalSubmissions) * 100)
-				: 0;
-
-			// ★★★ 新增：计算人际关系数量 ★★★
-			const relationCount = (gameState.relationships || []).length;
-
-			// ★★★ 新增：计算活动总次数 ★★★
-			const tourCount = gameState.tourCount || 0;
-			const teaBreakCount = gameState.teaBreakCount || 0;
-			const badmintonCount = gameState.badmintonCount || 0;
-			const meetingCount = gameState.meetingCount || 0;
-
-			// ★★★ 新增：计算里程碑数量 ★★★
-			const milestoneCount = (gameState.careerMilestones || []).length;
-
-			// ★★★ 删除：不再使用标签，改为显示毕业属性 ★★★
 
 			// ★★★ 新增：获取难度分 ★★★
 			const difficultyPoints = gameState.difficultyPoints || 0;
@@ -1109,7 +1082,7 @@
 			const lover = relationships.find(r => r.type === 'lover');
 			const hasLover = gameState.hasLover || false;
 			const hasBigBull = gameState.bigBullCooperation || false;
-			const hasInternship = gameState.internshipCompleted || false;
+			const hasInternship = !!(gameState.ailabInternship ?? gameState.internshipCompleted);
 
 			return `
 				<div class="slide-content share-slide">
@@ -1122,7 +1095,7 @@
 							<div class="poster-header">
 								<div class="poster-logo">🎓</div>
 								<div class="poster-title">研究生模拟器</div>
-								<div class="poster-subtitle">毕业纪念卡</div>
+								<div class="poster-subtitle">${isGraduated ? '毕业纪念卡' : '生涯纪念卡'}</div>
 							</div>
 							<div class="poster-main">
 								<!-- 玩家游戏统计 -->
@@ -1160,18 +1133,18 @@
 										<div class="p-stat-label">成就</div>
 									</div>
 									<div class="p-stat ${difficultyPoints > 0 ? 'p-stat-difficulty' : ''}">
-										<div class="p-stat-value">${difficultyPoints > 0 ? '💀' + difficultyPoints : '0'}</div>
+										<div class="p-stat-value">${difficultyPoints > 0 ? '💀' + difficultyPoints : difficultyPoints}</div>
 										<div class="p-stat-label">难度</div>
 									</div>
 								</div>
 
 								<!-- 论文分布（精简：合并ABC和Nature） -->
 								<div class="poster-paper-row">
-									<span class="paper-item a-item">A×${gameState.paperA || 0}</span>
-									<span class="paper-item b-item">B×${gameState.paperB || 0}</span>
-									<span class="paper-item c-item">C×${gameState.paperC || 0}</span>
-									${paperNature > 0 ? `<span class="paper-item nature-item">🏆N×${paperNature}</span>` : ''}
-									${paperNatureSub > 0 ? `<span class="paper-item naturesub-item">🌟子×${paperNatureSub}</span>` : ''}
+									<span class="poster-paper a-item">A×${gameState.paperA || 0}</span>
+									<span class="poster-paper b-item">B×${gameState.paperB || 0}</span>
+									<span class="poster-paper c-item">C×${gameState.paperC || 0}</span>
+									${paperNature > 0 ? `<span class="poster-paper nature-item">🏆N×${paperNature}</span>` : ''}
+									${paperNatureSub > 0 ? `<span class="poster-paper naturesub-item">🌟子×${paperNatureSub}</span>` : ''}
 								</div>
 
 								<!-- 毕业属性 -->
@@ -1235,15 +1208,15 @@
 						</div>
 						<div class="share-buttons animate-fade-up delay-1">
 							<button class="share-btn save-btn" onclick="saveSharePoster()">
-								<i class="fas fa-download"></i> 保存海报
+								<svg class="control-icon" aria-hidden="true"><use href="#icon-download"/></svg> 保存海报
 							</button>
 						</div>
 						<div class="share-actions animate-fade-up delay-2">
 							<button class="action-btn return-btn" onclick="closeCareerSummary()">
-								<i class="fas fa-arrow-left"></i> 返回结局
+								<svg class="control-icon" aria-hidden="true"><use href="#icon-arrow-left"/></svg> 返回结局
 							</button>
-							<button class="action-btn restart-btn" onclick="closeCareerSummary();setTimeout(restartGame, 300);">
-								<i class="fas fa-redo"></i> 重新开始
+							<button class="action-btn restart-btn" onclick="closeCareerSummary(true)">
+								<svg class="control-icon" aria-hidden="true"><use href="#icon-redo"/></svg> 重新开始
 							</button>
 						</div>
 					</div>
@@ -1395,7 +1368,11 @@
 			}
 
 			// 更新指示器
-			document.querySelectorAll('.indicator').forEach((ind, i) => {
+			document.querySelectorAll('#career-summary-container .slide').forEach((slide, i) => {
+				slide.inert = i !== currentSlide;
+			});
+			document.querySelectorAll('#career-summary-container .indicator').forEach((ind, i) => {
+				ind.setAttribute('aria-current', String(i === currentSlide));
 				ind.classList.toggle('active', i === currentSlide);
 			});
 
@@ -1408,17 +1385,14 @@
 
 		function handleTouchStart(e) {
 			touchStartX = e.changedTouches[0].screenX;
+			touchStartY = e.changedTouches[0].screenY;
 		}
 
 		function handleTouchEnd(e) {
-			touchEndX = e.changedTouches[0].screenX;
-			handleSwipe();
-		}
-
-		function handleSwipe() {
+			const diff = touchStartX - e.changedTouches[0].screenX;
+			const vertical = touchStartY - e.changedTouches[0].screenY;
+			if (Math.abs(vertical) >= Math.abs(diff)) return;
 			const swipeThreshold = 50;
-			const diff = touchStartX - touchEndX;
-
 			if (Math.abs(diff) > swipeThreshold) {
 				if (diff > 0) {
 					nextSlide();
@@ -1460,7 +1434,12 @@
 
 		async function saveSharePoster() {
 			const poster = document.getElementById('share-poster');
-			if (!poster) return;
+			const button = document.querySelector('#career-summary-container .save-btn');
+			if (!poster || !button || button.disabled) return;
+			const label = button.innerHTML;
+			button.disabled = true;
+			button.setAttribute('aria-busy', 'true');
+			button.textContent = '正在保存…';
 
 			try {
 				// 检查是否已加载 html2canvas
@@ -1473,18 +1452,28 @@
 					backgroundColor: '#ffffff',
 					scale: 2,
 					useCORS: true,
-					logging: false
+					logging: false,
+					// 将预览的入场动画从导出副本中移除，避免截到半透明帧。
+					onclone: doc => {
+						const copy = doc.getElementById('share-poster');
+						copy.classList.remove('animate-fade-up');
+						copy.style.transform = 'none';
+					}
 				});
 
 				// 创建下载链接
 				const link = document.createElement('a');
 				link.download = `研究生模拟器_${gameState.characterName}_${Date.now()}.png`;
 				link.href = canvas.toDataURL('image/png');
-				link.click();
+				if (button.isConnected) link.click();
 
 			} catch (error) {
 				console.error('保存海报失败:', error);
-				alert('保存海报失败，请尝试截图保存');
+				if (button.isConnected) alert('保存海报失败，请尝试截图保存');
+			} finally {
+				button.innerHTML = label;
+				button.disabled = false;
+				button.removeAttribute('aria-busy');
 			}
 		}
 
@@ -1512,6 +1501,7 @@
 					left: 0;
 					width: 100vw;
 					height: 100vh;
+					height: 100dvh;
 					z-index: 10000;
 					background: #000;
 					opacity: 0;
@@ -1571,10 +1561,11 @@
 					z-index: 0;
 				}
 
+				.slide-inner > * { flex-shrink: 0; }
 				.slide-inner {
 					position: relative;
 					z-index: 1;
-					padding: 50px 20px 80px;
+					padding: 50px 20px calc(86px + env(safe-area-inset-bottom));
 					height: 100%;
 					overflow-y: auto;
 					display: flex;
@@ -1648,7 +1639,7 @@
 
 				/* ==================== 卡片1：旅程概览 ==================== */
 				.journey-bg {
-					background: linear-gradient(135deg, #5b6cae 0%, #8b5fa3 50%, #a8729a 100%);
+					background: linear-gradient(135deg, #22448a 0%, #50459b 50%, #783f83 100%);
 				}
 
 				.floating-elements {
@@ -1702,13 +1693,13 @@
 
 				.journey-sublabel {
 					font-size: 0.75rem;
-					color: rgba(255,255,255,0.7);
+					color: rgba(255,255,255,0.92);
 					margin-top: 4px;
 				}
 
 				.journey-year {
 					font-size: 0.7rem;
-					color: rgba(255,255,255,0.6);
+					color: rgba(255,255,255,0.92);
 					margin-top: 6px;
 					padding: 3px 8px;
 					background: rgba(255,255,255,0.1);
@@ -1740,12 +1731,12 @@
 					right: -12px;
 					top: -10px;
 					font-size: 1.2rem;
-					color: rgba(255,255,255,0.7);
+					color: rgba(255,255,255,0.92);
 				}
 
 				.arrow-duration {
 					font-size: 0.75rem;
-					color: rgba(255,255,255,0.8);
+					color: rgba(255,255,255,0.92);
 					background: rgba(255,255,255,0.15);
 					padding: 3px 10px;
 					border-radius: 10px;
@@ -1776,18 +1767,18 @@
 				.quote-author {
 					margin-top: 10px;
 					font-size: 0.8rem;
-					color: rgba(255,255,255,0.6);
+					color: rgba(255,255,255,0.92);
 				}
 
 				/* ==================== 卡片2：数据统计 ==================== */
 				.stats-bg {
-					background: linear-gradient(135deg, #2d8a6e 0%, #4aa88a 50%, #6bc4a6 100%);
+					background: linear-gradient(135deg, #075353 0%, #09615c 50%, #0c7060 100%);
 				}
 
 				.top-paper-banner {
 					margin-bottom: 20px;
 					padding: 12px 20px;
-					background: linear-gradient(135deg, rgba(255,215,0,0.25), rgba(255,165,0,0.25));
+					background: linear-gradient(135deg, #fff3bd, #ffda8c);
 					border-radius: 25px;
 					border: 1px solid rgba(255,215,0,0.4);
 					position: relative;
@@ -1800,7 +1791,7 @@
 					left: -50%;
 					width: 200%;
 					height: 200%;
-					background: radial-gradient(ellipse, rgba(255,215,0,0.3) 0%, transparent 70%);
+					background: radial-gradient(ellipse, rgba(255,255,255,0.3) 0%, transparent 70%);
 					animation: pulse 3s infinite;
 				}
 
@@ -1815,8 +1806,8 @@
 				.nature-badge, .nature-sub-badge {
 					font-size: 0.9rem;
 					font-weight: 600;
-					color: #fff;
-					text-shadow: 0 1px 3px rgba(0,0,0,0.3);
+					color: #704312;
+					text-shadow: none;
 				}
 
 				.stats-grid {
@@ -1828,7 +1819,7 @@
 				}
 
 				.stat-card {
-					background: rgba(255,255,255,0.15);
+					background: rgba(255,255,255,0.095);
 					border-radius: 14px;
 					padding: 16px;
 					text-align: center;
@@ -1855,7 +1846,7 @@
 
 				.stat-label {
 					font-size: 0.8rem;
-					color: rgba(255,255,255,0.75);
+					color: rgba(255,255,255,0.92);
 					margin-top: 4px;
 				}
 
@@ -1885,7 +1876,7 @@
 
 				.breakdown-title {
 					font-size: 0.85rem;
-					color: rgba(255,255,255,0.8);
+					color: rgba(255,255,255,0.92);
 					margin-bottom: 12px;
 					text-align: center;
 				}
@@ -1900,7 +1891,7 @@
 				.breakdown-label {
 					width: 35px;
 					font-size: 0.8rem;
-					color: rgba(255,255,255,0.8);
+					color: rgba(255,255,255,0.92);
 				}
 
 				.breakdown-bar {
@@ -1941,7 +1932,7 @@
 					align-items: center;
 					gap: 6px;
 					font-size: 0.8rem;
-					color: rgba(255,255,255,0.85);
+					color: rgba(255,255,255,0.92);
 					background: rgba(255,255,255,0.1);
 					padding: 8px 12px;
 					border-radius: 8px;
@@ -1953,7 +1944,7 @@
 
 				/* ==================== 卡片3：高光时刻 ==================== */
 				.highlights-bg {
-					background: linear-gradient(135deg, #c08a9e 0%, #d0a0ae 50%, #ddb5bd 100%);
+					background: linear-gradient(135deg, #7b365d 0%, #963b62 50%, #aa436d 100%);
 				}
 
 				.sparkle-container {
@@ -2003,7 +1994,7 @@
 
 				.milestone-time {
 					font-size: 0.7rem;
-					color: rgba(255,255,255,0.6);
+					color: rgba(255,255,255,0.92);
 				}
 
 				.milestone-title {
@@ -2015,7 +2006,7 @@
 
 				.milestone-detail {
 					font-size: 0.75rem;
-					color: rgba(255,255,255,0.7);
+					color: rgba(255,255,255,0.92);
 					margin-top: 4px;
 				}
 
@@ -2036,7 +2027,7 @@
 
 				.empty-sub {
 					font-size: 0.8rem;
-					color: rgba(255,255,255,0.6);
+					color: rgba(255,255,255,0.92);
 					margin-top: 5px;
 				}
 
@@ -2069,7 +2060,7 @@
 				}
 
 				.peak-label {
-					color: rgba(255,255,255,0.8);
+					color: rgba(255,255,255,0.92);
 				}
 
 				.peak-value {
@@ -2078,7 +2069,7 @@
 
 				/* ==================== 卡片4：至暗时刻 ==================== */
 				.lowlights-bg {
-					background: linear-gradient(135deg, #3d4a6b 0%, #4a5a7d 50%, #5a6a8f 100%);
+					background: linear-gradient(135deg, #23355b 0%, #344c76 50%, #495880 100%);
 				}
 
 				.rain-effect {
@@ -2120,7 +2111,7 @@
 
 				.lowlight-label {
 					font-size: 0.75rem;
-					color: rgba(255,255,255,0.7);
+					color: rgba(255,255,255,0.92);
 				}
 
 				.lowlight-value {
@@ -2146,7 +2137,7 @@
 					padding: 8px 12px;
 					border-radius: 20px;
 					font-size: 0.75rem;
-					color: rgba(255,255,255,0.85);
+					color: rgba(255,255,255,0.92);
 				}
 
 				.lowlight-extra-icon {
@@ -2163,13 +2154,13 @@
 
 				.encourage-text {
 					font-size: 0.9rem;
-					color: rgba(255,255,255,0.85);
+					color: rgba(255,255,255,0.92);
 					font-style: italic;
 				}
 
 				/* ==================== 卡片5：科研之余 ==================== */
 				.leisure-bg {
-					background: linear-gradient(135deg, #5ab09c 0%, #8ed9c5 50%, #a0dce0 100%);
+					background: linear-gradient(135deg, #075963 0%, #056b71 50%, #165c87 100%);
 				}
 
 				.leisure-bubbles {
@@ -2231,7 +2222,7 @@
 
 				.leisure-desc {
 					font-size: 0.7rem;
-					color: rgba(255,255,255,0.7);
+					color: rgba(255,255,255,0.92);
 					margin-top: 4px;
 				}
 
@@ -2273,7 +2264,7 @@
 
 				.quote-decoration {
 					font-size: 1.2rem;
-					color: rgba(255,255,255,0.6);
+					color: rgba(255,255,255,0.92);
 				}
 
 				.quote-content {
@@ -2283,7 +2274,7 @@
 
 				/* ==================== 卡片6：重要的第一次 ==================== */
 				.firsttimes-bg {
-					background: linear-gradient(135deg, #d4a0a0 0%, #e0b8b8 50%, #ecd0d0 100%);
+					background: linear-gradient(135deg, #763752 0%, #9b4255 50%, #a44743 100%);
 				}
 
 				.timeline-container {
@@ -2362,7 +2353,7 @@
 
 				/* ==================== 卡片6：人际关系 ==================== */
 				.relationships-bg {
-					background: linear-gradient(135deg, #8e7cc3 0%, #a899d4 50%, #c2b8e5 100%);
+					background: linear-gradient(135deg, #40357e 0%, #59469b 50%, #71478e 100%);
 				}
 
 				.heart-particles {
@@ -2414,7 +2405,7 @@
 
 				.relation-type-tag {
 					font-size: 0.65rem;
-					color: rgba(255,255,255,0.7);
+					color: rgba(255,255,255,0.92);
 					background: rgba(255,255,255,0.15);
 					padding: 2px 8px;
 					border-radius: 10px;
@@ -2435,13 +2426,13 @@
 
 				.relation-desc {
 					font-size: 0.8rem;
-					color: rgba(255,255,255,0.85);
+					color: rgba(255,255,255,0.92);
 					line-height: 1.5;
 				}
 
 				.relation-quote {
 					font-size: 0.75rem;
-					color: rgba(255,255,255,0.65);
+					color: rgba(255,255,255,0.92);
 					font-style: italic;
 					margin-top: 8px;
 					padding-left: 10px;
@@ -2464,7 +2455,7 @@
 					align-items: center;
 					gap: 4px;
 					font-size: 0.7rem;
-					color: rgba(255,255,255,0.8);
+					color: rgba(255,255,255,0.92);
 					background: rgba(255,255,255,0.08);
 					padding: 4px 8px;
 					border-radius: 10px;
@@ -2554,7 +2545,7 @@
 
 				.section-label {
 					font-size: 0.75rem;
-					color: rgba(255,255,255,0.7);
+					color: rgba(255,255,255,0.92);
 					margin-bottom: 10px;
 					padding-left: 5px;
 					border-left: 2px solid rgba(255,255,255,0.4);
@@ -2598,7 +2589,7 @@
 
 				.total-stat-label {
 					font-size: 0.65rem;
-					color: rgba(255,255,255,0.7);
+					color: rgba(255,255,255,0.92);
 					margin-top: 2px;
 				}
 
@@ -2644,7 +2635,7 @@
 
 				.relation-row-type {
 					font-size: 0.65rem;
-					color: rgba(255,255,255,0.6);
+					color: rgba(255,255,255,0.92);
 					background: rgba(255,255,255,0.1);
 					padding: 2px 8px;
 					border-radius: 8px;
@@ -2657,7 +2648,7 @@
 
 				.row-stat {
 					font-size: 0.7rem;
-					color: rgba(255,255,255,0.8);
+					color: rgba(255,255,255,0.92);
 					background: rgba(255,255,255,0.1);
 					padding: 3px 6px;
 					border-radius: 6px;
@@ -2706,7 +2697,7 @@
 
 				.compact-type {
 					font-size: 0.65rem;
-					color: rgba(255,255,255,0.6);
+					color: rgba(255,255,255,0.92);
 					background: rgba(255,255,255,0.1);
 					padding: 2px 6px;
 					border-radius: 8px;
@@ -2732,7 +2723,7 @@
 
 				.compact-stat {
 					font-size: 0.65rem;
-					color: rgba(255,255,255,0.8);
+					color: rgba(255,255,255,0.92);
 					background: rgba(255,255,255,0.1);
 					padding: 2px 6px;
 					border-radius: 6px;
@@ -2749,14 +2740,14 @@
 
 				.compact-title {
 					font-size: 0.6rem;
-					color: rgba(255,255,255,0.6);
+					color: rgba(255,255,255,0.92);
 					margin-top: 2px;
 					font-style: italic;
 				}
 
 				.compact-quote {
 					font-size: 0.7rem;
-					color: rgba(255,255,255,0.5);
+					color: rgba(255,255,255,0.92);
 					font-style: italic;
 					max-width: 100px;
 					white-space: nowrap;
@@ -2806,7 +2797,7 @@
 
 				.mini-type {
 					font-size: 0.6rem;
-					color: rgba(255,255,255,0.6);
+					color: rgba(255,255,255,0.92);
 					margin-bottom: 4px;
 				}
 
@@ -2818,7 +2809,7 @@
 
 				.mini-stat {
 					font-size: 0.65rem;
-					color: rgba(255,255,255,0.7);
+					color: rgba(255,255,255,0.92);
 					background: rgba(255,255,255,0.1);
 					padding: 2px 6px;
 					border-radius: 8px;
@@ -2874,7 +2865,7 @@
 
 				/* ==================== 卡片7：成就墙 ==================== */
 				.achievements-bg {
-					background: linear-gradient(135deg, #c9954c 0%, #d9a86e 50%, #e9bb90 100%);
+					background: linear-gradient(135deg, #74430e 0%, #895017 50%, #994324 100%);
 				}
 
 				.trophy-glow {
@@ -2884,7 +2875,7 @@
 					transform: translate(-50%, -50%);
 					width: 200px;
 					height: 200px;
-					background: radial-gradient(circle, rgba(255,215,0,0.2) 0%, transparent 70%);
+					background: radial-gradient(circle, rgba(255,215,0,0.08) 0%, transparent 70%);
 					animation: pulse 3s infinite;
 				}
 
@@ -2900,7 +2891,7 @@
 					display: flex;
 					align-items: center;
 					gap: 6px;
-					background: rgba(255,255,255,0.2);
+					background: rgba(255,255,255,0.105);
 					padding: 8px 12px;
 					border-radius: 20px;
 					backdrop-filter: blur(10px);
@@ -2943,7 +2934,7 @@
 					position: absolute;
 					width: 54px;
 					height: 54px;
-					background: linear-gradient(135deg, #c9954c 0%, #d9a86e 100%);
+					background: linear-gradient(135deg, #734009 0%, #87421a 100%);
 					border-radius: 50%;
 				}
 
@@ -2957,12 +2948,12 @@
 				.summary-label {
 					margin-top: 10px;
 					font-size: 0.85rem;
-					color: rgba(255,255,255,0.8);
+					color: rgba(255,255,255,0.92);
 				}
 
 				/* ==================== 卡片8：分享页 ==================== */
 				.share-bg {
-					background: linear-gradient(135deg, #5b6cae 0%, #7a7cb8 50%, #9a8cc2 100%);
+					background: linear-gradient(135deg, #253f80 0%, #434993 50%, #604489 100%);
 				}
 
 				.confetti-container {
@@ -2977,7 +2968,7 @@
 				.share-poster-enhanced {
 					background: #fff;
 					border-radius: 16px;
-					max-width: 280px;
+					max-width: 304px;
 					width: 100%;
 					box-shadow: 0 15px 50px rgba(0,0,0,0.25);
 					overflow: hidden;
@@ -3002,7 +2993,7 @@
 					position: relative;
 					text-align: center;
 					padding: 20px 15px 15px;
-					background: linear-gradient(135deg, #667eea, #764ba2);
+					background: linear-gradient(135deg, #365bc2, #6840a5);
 				}
 
 				.poster-logo {
@@ -3052,8 +3043,8 @@
 
 				.p-year {
 					display: block;
-					font-size: 0.55rem;
-					color: #999;
+					font-size: 0.65rem;
+					color: #58677c;
 					margin-top: 2px;
 				}
 
@@ -3066,7 +3057,7 @@
 
 				.arrow-text {
 					font-size: 0.65rem;
-					color: #999;
+					color: #58677c;
 				}
 
 				.arrow-line-p {
@@ -3077,12 +3068,15 @@
 				}
 
 				.arrow-line-p::after {
-					content: '→';
+					content: '';
 					position: absolute;
-					right: -10px;
-					top: -8px;
-					font-size: 1rem;
-					color: #764ba2;
+					width: 6px;
+					height: 6px;
+					right: 0;
+					top: -3px;
+					border: solid #764ba2;
+					border-width: 2px 2px 0 0;
+					transform: rotate(45deg);
 				}
 
 				.poster-stats-grid {
@@ -3100,14 +3094,14 @@
 				}
 
 				.p-stat-value {
-					font-size: 1.2rem;
+					font-size: 1.05rem;
 					font-weight: 700;
 					color: #333;
 				}
 
 				.p-stat-label {
-					font-size: 0.6rem;
-					color: #999;
+					font-size: 0.67rem;
+					color: #58677c;
 				}
 
 				/* ★★★ 新增：论文分布行 ★★★ */
@@ -3119,35 +3113,35 @@
 					flex-wrap: wrap;
 				}
 
-				.paper-item {
+				.poster-paper {
 					font-size: 0.65rem;
 					padding: 3px 8px;
 					border-radius: 10px;
 					font-weight: 600;
 				}
 
-				.paper-item.a-item {
-					background: linear-gradient(135deg, #ff6b6b, #ee5a5a);
+				.poster-paper.a-item {
+					background: linear-gradient(135deg, #bf3646, #a0253c);
 					color: white;
 				}
 
-				.paper-item.b-item {
+				.poster-paper.b-item {
 					background: linear-gradient(135deg, #feca57, #f39c12);
 					color: #333;
 				}
 
-				.paper-item.c-item {
-					background: linear-gradient(135deg, #48dbfb, #0abde3);
+				.poster-paper.c-item {
+					background: linear-gradient(135deg, #056b97, #035e85);
 					color: white;
 				}
 
-				.paper-item.nature-item {
+				.poster-paper.nature-item {
 					background: linear-gradient(135deg, #ffd700, #ff8c00);
 					color: #333;
 				}
 
-				.paper-item.naturesub-item {
-					background: linear-gradient(135deg, #a29bfe, #6c5ce7);
+				.poster-paper.naturesub-item {
+					background: linear-gradient(135deg, #6949bf, #5842b2);
 					color: white;
 				}
 
@@ -3170,11 +3164,10 @@
 
 				/* ★★★ 新增：毕业属性行 ★★★ */
 				.poster-final-stats {
-					display: flex;
-					justify-content: center;
-					gap: 8px;
+					display: grid;
+					grid-template-columns: repeat(5, minmax(0, 1fr));
+					gap: 4px;
 					margin: 10px 0;
-					flex-wrap: wrap;
 				}
 
 				.final-stat-item {
@@ -3182,9 +3175,9 @@
 					flex-direction: column;
 					align-items: center;
 					background: linear-gradient(135deg, rgba(102,126,234,0.1), rgba(118,75,162,0.1));
-					padding: 6px 10px;
+					padding: 6px 1px;
 					border-radius: 8px;
-					min-width: 45px;
+					min-width: 0;
 				}
 
 				.final-stat-icon {
@@ -3198,7 +3191,7 @@
 				}
 
 				.final-stat-label {
-					font-size: 0.55rem;
+					font-size: 0.62rem;
 					color: #666;
 				}
 
@@ -3241,7 +3234,7 @@
 
 				.p-ach-more {
 					font-size: 0.7rem;
-					color: #999;
+					color: #58677c;
 					background: #f0f0f0;
 					padding: 2px 8px;
 					border-radius: 10px;
@@ -3278,15 +3271,15 @@
 					align-items: center;
 					gap: 3px;
 					font-size: 0.65rem;
-					color: #999;
+					color: #58677c;
 					padding: 3px 8px;
 					border-radius: 8px;
 					background: #f5f5f5;
 				}
 
 				.p-checkbox.checked {
-					color: #667eea;
-					background: linear-gradient(135deg, rgba(102,126,234,0.15), rgba(118,75,162,0.15));
+					color: #354f9c;
+					background: linear-gradient(135deg, rgba(102,126,234,0.11), rgba(118,75,162,0.15));
 				}
 
 				.checkbox-icon {
@@ -3357,19 +3350,20 @@
 				}
 
 				#career-summary-container .action-btn {
-					display: inline-flex;
-					align-items: center;
-					gap: 6px;
-					padding: 10px 18px;
-					border: 2px solid rgba(255,255,255,0.4);
-					border-radius: 20px;
-					background: transparent;
-					color: #fff;
-					font-size: 0.85rem;
-					cursor: pointer;
-					transition: all 0.3s;
-					font-family: inherit;
+					flex-direction: row;
+					gap: 7px;
+					min-height: 44px;
+					padding: 9px 14px;
+					border: 1px solid rgba(255,255,255,.5);
+					border-radius: 11px;
+					background: rgba(18,30,63,.28);
+					color: white;
+					font-size: .87rem;
+					font-weight: 600;
 				}
+				#career-summary-container .action-btn i { font-size: .95rem; }
+				#career-summary-container .save-btn { border-radius: 11px; color: #2858bd; }
+				#career-summary-container .save-btn:disabled { cursor: wait; background: #eef2fa; }
 
 				#career-summary-container .action-btn:hover {
 					background: rgba(255,255,255,0.15);
@@ -3379,28 +3373,34 @@
 				/* ==================== 导航控件 ==================== */
 				.slide-indicators {
 					position: absolute;
-					bottom: 25px;
+					bottom: max(14px, env(safe-area-inset-bottom));
 					left: 50%;
 					transform: translateX(-50%);
 					display: flex;
-					gap: 8px;
+					background: rgba(12, 26, 58, .28);
+					border-radius: 24px;
 					z-index: 100;
 				}
 
 				.indicator {
-					width: 8px;
-					height: 8px;
-					border-radius: 50%;
-					background: rgba(255,255,255,0.35);
+					width: clamp(22px, 6.6vw, 30px);
+					height: 40px;
 					cursor: pointer;
-					transition: all 0.3s;
+					background: none;
+					border: none;
+					padding: 0;
+					display: grid;
+					place-items: center;
 				}
-
-				.indicator.active {
-					background: #fff;
-					transform: scale(1.3);
+				.indicator::before {
+					content: '';
+					width: 7px;
+					height: 7px;
+					border-radius: 8px;
+					background: rgba(255,255,255,.62);
+					transition: width .18s;
 				}
-
+				.indicator.active::before { width: 16px; background: #fff; }
 				.slide-nav {
 					position: absolute;
 					top: 50%;
@@ -3413,45 +3413,45 @@
 					pointer-events: none;
 					z-index: 100;
 				}
-
-				.nav-btn {
+				.nav-btn, .close-summary-btn {
 					width: 42px;
 					height: 42px;
 					border-radius: 50%;
-					border: none;
-					background: rgba(255,255,255,0.25);
-					color: #fff;
-					font-size: 1.1rem;
+					border: 1px solid rgba(255,255,255,.38);
+					background: rgba(18,30,63,.32);
+					color: white;
 					cursor: pointer;
+					display: grid;
+					place-items: center;
 					pointer-events: auto;
-					transition: all 0.3s;
-					backdrop-filter: blur(10px);
+					transition: background .16s, transform .16s;
 				}
-
-				.nav-btn:hover {
-					background: rgba(255,255,255,0.4);
-					transform: scale(1.1);
+				.nav-btn::before {
+					content: '';
+					width: 10px;
+					height: 10px;
+					border: solid currentColor;
+					border-width: 2px 2px 0 0;
+					transform: translateX(-2px) rotate(45deg);
 				}
-
+				.prev-btn::before { transform: translateX(2px) rotate(-135deg); }
 				.close-summary-btn {
 					position: absolute;
-					top: 15px;
-					right: 15px;
-					width: 36px;
-					height: 36px;
-					border-radius: 50%;
-					border: none;
-					background: rgba(255,255,255,0.2);
-					color: #fff;
-					font-size: 1rem;
-					cursor: pointer;
+					top: max(10px, env(safe-area-inset-top));
+					right: 12px;
+					font: 24px/1 Arial, sans-serif;
 					z-index: 100;
-					transition: all 0.3s;
-					backdrop-filter: blur(10px);
 				}
-
-				.close-summary-btn:hover {
-					background: rgba(255,255,255,0.35);
+				.nav-btn:hover, .close-summary-btn:hover { background: rgba(18,30,63,.55); }
+				#career-summary-container button:focus-visible { outline-color: white; }
+				#career-summary-container button:active { transform: scale(.96); }
+				@media (max-width: 760px) {
+					.slide-nav { top: auto; bottom: max(13px, env(safe-area-inset-bottom)); transform: none; }
+					#career-summary-container .slide-inner {
+						padding-top: max(52px, calc(48px + env(safe-area-inset-top)));
+						padding-bottom: calc(80px + env(safe-area-inset-bottom));
+						mask-image: linear-gradient(black calc(100% - 86px - env(safe-area-inset-bottom)), transparent calc(100% - 58px - env(safe-area-inset-bottom)));
+					}
 				}
 
 				/* ==================== 卡片7：祝福与诅咒 ==================== */
@@ -3521,7 +3521,7 @@
 				.blessings-empty, .curses-empty {
 					text-align: center;
 					padding: 20px;
-					color: rgba(255,255,255,0.6);
+					color: rgba(255,255,255,0.92);
 				}
 
 				.blessings-empty .empty-icon, .curses-empty .empty-icon {
@@ -3531,12 +3531,12 @@
 
 				.blessings-empty .empty-text, .curses-empty .empty-text {
 					font-size: 0.9rem;
-					color: rgba(255,255,255,0.8);
+					color: rgba(255,255,255,0.92);
 				}
 
 				.blessings-empty .empty-sub, .curses-empty .empty-sub {
 					font-size: 0.75rem;
-					color: rgba(255,255,255,0.5);
+					color: rgba(255,255,255,0.92);
 					margin-top: 4px;
 				}
 
@@ -3572,7 +3572,7 @@
 
 				.curse-card-desc {
 					font-size: 0.7rem;
-					color: rgba(255,255,255,0.6);
+					color: rgba(255,255,255,0.92);
 					margin-top: 2px;
 				}
 
@@ -3602,7 +3602,7 @@
 
 				.curses-summary .summary-text {
 					font-size: 0.85rem;
-					color: rgba(255,255,255,0.85);
+					color: rgba(255,255,255,0.92);
 				}
 
 				.curses-summary .summary-text strong {
@@ -3642,7 +3642,7 @@
 
 				.blessing-card-desc {
 					font-size: 0.7rem;
-					color: rgba(255,255,255,0.6);
+					color: rgba(255,255,255,0.92);
 					margin-top: 2px;
 				}
 
@@ -3672,7 +3672,7 @@
 
 				.blessings-summary .summary-text {
 					font-size: 0.85rem;
-					color: rgba(255,255,255,0.85);
+					color: rgba(255,255,255,0.92);
 				}
 
 				.blessings-summary .summary-text strong {
@@ -3721,7 +3721,7 @@
 					}
 
 					.share-poster-enhanced {
-						max-width: 260px;
+						max-width: 298px;
 					}
 				}
 			`;

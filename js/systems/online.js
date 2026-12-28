@@ -235,7 +235,7 @@
 				]);
 
 				// 安全提取结果，失败的查询返回默认值
-				const getResult = (index, defaultVal = null) => {
+				const getResult = index => {
 					const r = results[index];
 					if (r.status === 'fulfilled' && !r.value.error) {
 						return r.value;
@@ -245,20 +245,20 @@
 					} else if (r.value?.error) {
 						console.warn(`统计查询 ${index} 错误:`, r.value.error);
 					}
-					return defaultVal;
+					return null;
 				};
 
-				const onlineResult = getResult(0, { count: 0 });
-				const maxOnlineResult = getResult(1, { data: null });
-				const todayPvResult = getResult(2, { count: 0 });
-				const todayUvResult = getResult(3, { count: 0 });
-				const todayGamesResult = getResult(4, { count: 0 });
+				const onlineResult = getResult(0);
+				const maxOnlineResult = getResult(1);
+				const todayPvResult = getResult(2);
+				const todayUvResult = getResult(3);
+				const todayGamesResult = getResult(4);
 
-				const currentOnline = onlineResult?.count || 0;
+				const currentOnline = onlineResult?.count ?? null;
 				const historyMax = maxOnlineResult?.data?.online_count || 0;
 
 				// 如果当前在线大于历史最高，记录新纪录
-				if (currentOnline > historyMax && currentOnline > 0) {
+				if (maxOnlineResult && currentOnline > historyMax && currentOnline > 0) {
 					// 异步写入，不阻塞返回
 					window.supabaseClient
 						.from('online_records')
@@ -277,43 +277,24 @@
 
 				return {
 					online: currentOnline,
-					maxOnline: Math.max(currentOnline, historyMax),
-					todayPv: todayPvResult?.count || 0,
-					todayUv: todayUvResult?.count || 0,
-					todayGames: todayGamesResult?.count || 0
+					maxOnline: maxOnlineResult ? Math.max(currentOnline ?? 0, historyMax) : null,
+					todayPv: todayPvResult?.count ?? null,
+					todayUv: todayUvResult?.count ?? null,
+					todayGames: todayGamesResult?.count ?? null
 				};
 			} catch (e) {
 				console.error('获取统计失败:', e);
-				// 返回默认值而不是 null，确保 UI 能显示 0
-				return {
-					online: 0,
-					maxOnline: 0,
-					todayPv: 0,
-					todayUv: 0,
-					todayGames: 0
-				};
+				return null;
 			}
 		}
 
-		// 更新统计显示
 		async function updateAllStatsDisplay() {
 			const stats = await getAllStats();
-
-			// 即使 stats 为 null 也显示默认值 0
-			const displayStats = stats || { online: 0, maxOnline: 0, todayPv: 0, todayUv: 0, todayGames: 0 };
-
-			const el = (id) => document.getElementById(id);
-			if (el('online-count-value')) el('online-count-value').textContent = displayStats.online;
-			if (el('max-online-value')) el('max-online-value').textContent = displayStats.maxOnline;
-			if (el('today-pv-value')) el('today-pv-value').textContent = displayStats.todayPv;
-			if (el('today-uv-value')) el('today-uv-value').textContent = displayStats.todayUv;
-			if (el('today-games-value')) el('today-games-value').textContent = displayStats.todayGames;
-
-			if (stats) {
-				console.log('✅ 统计显示已更新');
-			} else {
-				console.warn('⚠️ 统计数据获取失败，显示默认值 0');
-			}
+			setHomeCounter('online-count-value', stats?.online);
+			setHomeCounter('max-online-value', stats?.maxOnline);
+			setHomeCounter('today-pv-value', stats?.todayPv);
+			setHomeCounter('today-uv-value', stats?.todayUv);
+			setHomeCounter('today-games-value', stats?.todayGames);
 		}
 
 		// ==================== 留言板系统 ====================
@@ -331,6 +312,7 @@
 			const paginationEl = document.getElementById('message-pagination');
 
 			if (!window.supabaseClient) {
+				paginationEl.hidden = true;
 				listEl.innerHTML = '<div class="no-messages"><i class="fas fa-database"></i><div>留言服务暂不可用</div></div>';
 				return;
 			}
@@ -370,7 +352,7 @@
 
 				if (!mainMessages || mainMessages.length === 0) {
 					listEl.innerHTML = '<div class="no-messages"><i class="fas fa-comment-slash"></i><div>暂无留言，来做第一个留言的人吧！</div></div>';
-					paginationEl.style.display = 'none';
+					paginationEl.hidden = true;
 					return;
 				}
 
@@ -398,7 +380,7 @@
 
 			} catch (e) {
 				console.error('加载留言失败:', e);
-				listEl.innerHTML = `<div class="no-messages"><i class="fas fa-exclamation-triangle"></i><div>加载失败，请稀后重试</div><button class="btn btn-info" onclick="loadMessages(${currentMessagePage})" style="margin-top:10px;"><i class="fas fa-redo"></i> 重试</button></div>`;
+				listEl.innerHTML = `<div class="no-messages"><i class="fas fa-exclamation-triangle"></i><div>加载失败，请稍后重试</div><button class="btn btn-info" onclick="loadMessages(${currentMessagePage})" style="margin-top:10px;"><i class="fas fa-redo"></i> 重试</button></div>`;
 			}
 		}
 
@@ -422,7 +404,7 @@
 
 			// 更新分页
 			updatePagination();
-			paginationEl.style.display = totalMessagePages > 1 ? 'block' : 'none';
+			paginationEl.hidden = totalMessagePages <= 1;
 		}
 
 		// 渲染单条留言
@@ -460,7 +442,7 @@
 									</div>
 								`).join('')}
 							</div>
-							<button class="expand-replies-btn" id="expand-btn-${msg.id}" onclick="toggleReplies(${msg.id}, ${hiddenReplies.length})" style="background:none;border:none;color:var(--primary-color);cursor:pointer;font-size:0.75rem;padding:4px 0;width:100%;text-align:left;">
+							<button type="button" class="expand-replies-btn" id="expand-btn-${msg.id}" aria-expanded="false" aria-controls="hidden-replies-${msg.id}" onclick="toggleReplies(this.closest('.message-item').dataset.id, ${hiddenReplies.length})">
 								<i class="fas fa-chevron-down"></i> 展开更多回复 (${hiddenReplies.length}条)
 							</button>
 						` : ''}
@@ -476,7 +458,7 @@
 					</div>
 					<div class="message-content">${escapeHtml(msg.content)}</div>
 					<div class="message-actions">
-						<button onclick="setReplyTo('${msg.id}', '${escapeForJs(escapeHtml(msg.nickname))}', '${escapeForJs(escapeHtml(msg.content.substring(0, 30)))}')">
+						<button type="button" onclick="replyToItem(this)">
 							<i class="fas fa-reply"></i> 回复
 						</button>
 						${replyCount > 0 ? `<span class="reply-count"><i class="fas fa-comments"></i> ${replyCount} 条回复</span>` : ''}
@@ -492,6 +474,7 @@
 			const btnEl = document.getElementById(`expand-btn-${msgId}`);
 			if (!hiddenEl || !btnEl) return;
 
+			btnEl.setAttribute('aria-expanded', String(hiddenEl.style.display === 'none'));
 			if (hiddenEl.style.display === 'none') {
 				hiddenEl.style.display = 'block';
 				btnEl.innerHTML = `<i class="fas fa-chevron-up"></i> 收起回复`;
@@ -534,23 +517,20 @@
 			return div.innerHTML;
 		}
 
-		// 为onclick属性中的字符串参数进行转义（处理单引号、反斜杠、换行符等）
-		function escapeForJs(text) {
-			if (!text) return '';
-			return text
-				.replace(/\\/g, '\\\\')  // 反斜杠
-				.replace(/'/g, "\\'")    // 单引号
-				.replace(/\n/g, '\\n')   // 换行符
-				.replace(/\r/g, '\\r')   // 回车符
-				.replace(/\t/g, '\\t');  // 制表符
-		}
+        // 从已渲染的纯文本读取回复目标，带引号或换行的留言同样可以回复。
+        function replyToItem(button) {
+            const item = button.closest('.message-item');
+            const nickname = item.querySelector('.message-nickname').textContent;
+            const text = item.querySelector('.message-content').textContent;
+            setReplyTo(item.dataset.id, nickname, text);
+        }
 
 		// 设置回复目标
 		function setReplyTo(id, nickname, preview) {
 			replyToMessage = { id, nickname };
-			document.getElementById('reply-indicator').style.display = 'block';
+			document.getElementById('reply-indicator').style.display = 'flex';
 			document.getElementById('reply-to-name').textContent = nickname;
-			document.getElementById('reply-preview').textContent = preview.length >= 30 ? preview + '...' : preview;
+			document.getElementById('reply-preview').textContent = preview.length > 30 ? preview.slice(0, 30) + '…' : preview;
 			document.getElementById('msg-content').focus();
 			document.getElementById('msg-content').placeholder = `回复 ${nickname}...`;
 		}
@@ -559,74 +539,76 @@
 		function cancelReply() {
 			replyToMessage = null;
 			document.getElementById('reply-indicator').style.display = 'none';
-			document.getElementById('msg-content').placeholder = '说点什么吧...（支持回复其他人的留言）';
+			document.getElementById('msg-content').placeholder = '说点什么吧...（最多100个字符）';
 		}
 
-		// 发表留言
-		async function postMessage() {
-			const nicknameInput = document.getElementById('msg-nickname');
-			const contentInput = document.getElementById('msg-content');
+		// 在原表单内提示，验证失败和网络错误都不销毁输入内容。
+		async function sendBoardMessage(prefix, parentId = null) {
+			const nameField = document.getElementById(prefix + '-nickname');
+			const textField = document.getElementById(prefix + '-content');
+			const notice = document.getElementById(prefix + '-notice');
+			const button = document.querySelector(prefix === 'msg' ? '#msg-send' : '#modal-buttons .btn-primary');
+			if (!nameField || !textField || !notice || !button || button.disabled) return false;
 
-			const nickname = nicknameInput.value.trim();
-			const content = contentInput.value.trim();
-
-			if (!nickname) {
-				showModal('❌ 提示', '<p>请输入昵称！</p>', [{ text: '确定', class: 'btn-primary', action: closeModal }]);
-				nicknameInput.focus();
-				return;
-			}
-
-			if (!content) {
-				showModal('❌ 提示', '<p>请输入留言内容！</p>', [{ text: '确定', class: 'btn-primary', action: closeModal }]);
-				contentInput.focus();
-				return;
-			}
-
-			if (nickname.length > 10) {
-				showModal('❌ 提示', '<p>昵称不能超过10个字符！</p>', [{ text: '确定', class: 'btn-primary', action: closeModal }]);
-				return;
-			}
-
-			if (content.length > 100) {
-				showModal('❌ 提示', '<p>留言内容不能超过100个字符！</p>', [{ text: '确定', class: 'btn-primary', action: closeModal }]);
-				return;
-			}
-
-			if (!window.supabaseClient) {
-				showModal('❌ 错误', '<p>留言服务暂不可用</p>', [{ text: '确定', class: 'btn-primary', action: closeModal }]);
-				return;
-			}
-
-			try {
-				const messageData = {
-					nickname: nickname,
-					content: content,
-					parent_id: replyToMessage ? replyToMessage.id : null
-				};
-
-				const { error } = await window.supabaseClient.from('messages').insert(messageData);
-
-				if (error) throw error;
-
-				// 清空输入
-				contentInput.value = '';
-				cancelReply();
-
-				// 保存昵称到本地
-				localStorage.setItem('graduateSimulator_nickname', nickname);
-
-				// 如果是回复，刷新当前页；如果是新留言，跳转到第一页（强制刷新缓存）
-				if (replyToMessage) {
-					await loadMessages(currentMessagePage, true);
-				} else {
-					await loadMessages(1, true);
+			const nickname = nameField.value.trim();
+			const content = textField.value.trim();
+			const showError = (message, field) => {
+				notice.textContent = message;
+				if (field) {
+					field.setAttribute('aria-invalid', 'true');
+					field.addEventListener('input', () => {
+						field.removeAttribute('aria-invalid');
+						notice.textContent = '';
+					}, { once: true });
+					field.focus();
 				}
+				notice.scrollIntoView({ block: 'nearest' });
+				return false;
+			};
+			if (!nickname) return showError('请输入昵称！', nameField);
+			if (!content) return showError('请输入留言内容！', textField);
+			if (nickname.length > nameField.maxLength) return showError(`昵称不能超过${nameField.maxLength}个字符！`, nameField);
+			if (content.length > textField.maxLength) return showError(`留言内容不能超过${textField.maxLength}个字符！`, textField);
+			if (!window.supabaseClient) return showError('留言服务暂不可用，请稍后重试。');
 
+			button.disabled = true;
+			nameField.readOnly = textField.readOnly = true;
+			notice.textContent = '正在发送…';
+			notice.classList.add('sending');
+			try {
+				const { error } = await window.supabaseClient.from('messages').insert({
+					nickname,
+					content: prefix === 'feedback' ? `[游戏内反馈] ${content}` : content,
+					parent_id: parentId
+				});
+				if (error) throw error;
+			} catch (error) {
+				console.error('发表留言失败:', error);
+				return showError('发送失败，内容已保留，请稍后重试。');
+			} finally {
+				button.disabled = false;
+				nameField.readOnly = textField.readOnly = false;
+				notice.classList.remove('sending');
+			}
+
+			messagesCache = null;
+			try { localStorage.setItem('graduateSimulator_nickname', nickname); }
+			catch (error) { console.warn('未能保存昵称', error); }
+			notice.textContent = '';
+			// 等待期间若已离开游戏内留言，不再用成功弹窗覆盖下一事件。
+			return button.isConnected;
+		}
+
+		async function postMessage() {
+			const reply = replyToMessage;
+			const page = reply ? currentMessagePage : 1;
+			if (!await sendBoardMessage('msg', reply?.id ?? null)) return;
+			document.getElementById('msg-content').value = '';
+			if (reply === replyToMessage) cancelReply();
+			loadMessages(page, true);
+			if (!document.getElementById('modal-overlay').classList.contains('active') &&
+				!document.getElementById('start-screen').classList.contains('hidden')) {
 				showModal('✅ 成功', '<p>留言发表成功！</p>', [{ text: '确定', class: 'btn-primary', action: closeModal }]);
-
-			} catch (e) {
-				console.error('发表留言失败:', e);
-				showModal('❌ 错误', '<p>发表失败，请稍后重试</p>', [{ text: '确定', class: 'btn-primary', action: closeModal }]);
 			}
 		}
 
@@ -650,20 +632,15 @@
 			const pageNumbersEl = document.getElementById('page-numbers');
 			if (!pageNumbersEl) return;
 
-			// 生成页码（当前页左右各3个，共最多7个）
-			const range = 3;
-			let startPage = Math.max(1, currentMessagePage - range);
-			let endPage = Math.min(totalMessagePages, currentMessagePage + range);
-
+			// 窄屏保留足够的点击空间，当前页和前后翻页始终可见。
+			const range = window.matchMedia('(max-width: 365px)').matches ? 1 :
+				window.matchMedia('(max-width: 560px)').matches ? 2 : 3;
+			const startPage = Math.max(1, currentMessagePage - range);
+			const endPage = Math.min(totalMessagePages, currentMessagePage + range);
 			let html = '';
 			for (let i = startPage; i <= endPage; i++) {
-				if (i === currentMessagePage) {
-					// 当前页高亮
-					html += `<span style="display:inline-block;min-width:28px;height:28px;line-height:28px;text-align:center;background:var(--primary-color);color:white;border-radius:4px;font-size:0.8rem;font-weight:600;">${i}</span>`;
-				} else {
-					// 可点击的页码
-					html += `<span onclick="goToMessagePage(${i})" style="display:inline-block;min-width:28px;height:28px;line-height:28px;text-align:center;background:var(--light-bg);color:var(--text-color);border-radius:4px;font-size:0.8rem;cursor:pointer;transition:all 0.2s;" onmouseover="this.style.background='var(--primary-color)';this.style.color='white'" onmouseout="this.style.background='var(--light-bg)';this.style.color='var(--text-color)'">${i}</span>`;
-				}
+				const selected = i === currentMessagePage;
+				html += `<button type="button" aria-label="第${i}页" ${selected ? 'aria-current="page" disabled' : ''} onclick="goToMessagePage(${i})">${i}</button>`;
 			}
 			pageNumbersEl.innerHTML = html;
 
@@ -696,82 +673,33 @@
 			gameState.feedbackEventTriggered = true;
 
 			const yearsText = gameState.feedbackEventYear === 3 ? '2' : '4';
-			const savedNickname = localStorage.getItem('graduateSimulator_nickname') || '';
-
-			const content = `
-				<p style="margin-bottom:15px;">研究生生涯已经${yearsText}年多了，你有什么想分享的吗？可以是本局感想、bug提交、游戏建议、攻略心得等。</p>
-				<div style="margin-bottom:10px;">
-					<input type="text" id="feedback-nickname" placeholder="昵称（最多10字符）" maxlength="10"
-						value="${escapeHtml(savedNickname)}"
-						style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--card-bg);color:var(--text-color);font-size:0.9rem;box-sizing:border-box;">
-				</div>
-				<div>
-					<textarea id="feedback-content" placeholder="写点什么吧...（最多100字符）" maxlength="100"
-						style="width:100%;height:80px;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--card-bg);color:var(--text-color);font-size:0.9rem;resize:none;box-sizing:border-box;"></textarea>
-				</div>
-			`;
-
-			showModal('💬 分享时刻', content, [
+			showModal('💬 分享时刻', `
+				<p>研究生生涯已经${yearsText}年多了，你有什么想分享的吗？可以是本局感想、bug提交、游戏建议、攻略心得等。</p>
+				${gameMessageFields('feedback', 100)}`, [
 				{ text: '暂时没有呢', class: 'btn-secondary', action: closeModal },
 				{ text: '我要提交', class: 'btn-primary', action: submitFeedback }
 			]);
+			restoreMessageName('feedback');
 		}
 
-		// 提交游戏内反馈
+		function gameMessageFields(prefix, limit) {
+			return `<div class="game-message">
+				<label for="${prefix}-nickname">昵称 <small>最多10个字符</small></label>
+				<input id="${prefix}-nickname" type="text" maxlength="10" placeholder="你的昵称">
+				<label for="${prefix}-content">留言内容 <small>最多${limit}个字符</small></label>
+				<textarea id="${prefix}-content" maxlength="${limit}" rows="3" placeholder="写下你想说的话…"></textarea>
+				<small>提交后会公开显示在首页留言板。</small>
+				<p class="message-notice" role="status" id="${prefix}-notice"></p>
+			</div>`;
+		}
+
+		function restoreMessageName(prefix) {
+			document.getElementById(prefix + '-nickname').value = localStorage.getItem('graduateSimulator_nickname') || '';
+		}
+
 		async function submitFeedback() {
-			const nicknameInput = document.getElementById('feedback-nickname');
-			const contentInput = document.getElementById('feedback-content');
-
-			const nickname = nicknameInput.value.trim();
-			const content = contentInput.value.trim();
-
-			if (!nickname) {
-				showModal('❌ 提示', '<p>请输入昵称！</p>', [{ text: '确定', class: 'btn-primary', action: () => { closeModal(); triggerFeedbackEvent(); } }]);
-				return;
-			}
-
-			if (!content) {
-				showModal('❌ 提示', '<p>请输入留言内容！</p>', [{ text: '确定', class: 'btn-primary', action: () => { closeModal(); triggerFeedbackEvent(); } }]);
-				return;
-			}
-
-			if (nickname.length > 10) {
-				showModal('❌ 提示', '<p>昵称不能超过10个字符！</p>', [{ text: '确定', class: 'btn-primary', action: () => { closeModal(); triggerFeedbackEvent(); } }]);
-				return;
-			}
-
-			if (content.length > 100) {
-				showModal('❌ 提示', '<p>留言内容不能超过100个字符！</p>', [{ text: '确定', class: 'btn-primary', action: () => { closeModal(); triggerFeedbackEvent(); } }]);
-				return;
-			}
-
-			if (!window.supabaseClient) {
-				showModal('❌ 错误', '<p>留言服务暂不可用</p>', [{ text: '确定', class: 'btn-primary', action: closeModal }]);
-				return;
-			}
-
-			try {
-				const messageData = {
-					nickname: nickname,
-					content: `[游戏内反馈] ${content}`,
-					parent_id: null
-				};
-
-				const { error } = await window.supabaseClient.from('messages').insert(messageData);
-
-				if (error) throw error;
-
-				// 保存昵称到本地
-				localStorage.setItem('graduateSimulator_nickname', nickname);
-
-				// 清除缓存以便下次加载时能看到新留言
-				messagesCache = null;
-
+			if (await sendBoardMessage('feedback')) {
 				showModal('✅ 感谢反馈', '<p>你的留言已提交，感谢分享！</p>', [{ text: '确定', class: 'btn-primary', action: closeModal }]);
-
-			} catch (e) {
-				console.error('提交反馈失败:', e);
-				showModal('❌ 错误', '<p>提交失败，请稍后重试</p>', [{ text: '确定', class: 'btn-primary', action: closeModal }]);
 			}
 		}
 

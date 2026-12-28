@@ -193,7 +193,7 @@ body {
 }
 
 .modal-overlay.active { opacity: 1; visibility: visible; }
-html:has(#modal-overlay.active), body:has(#modal-overlay.active) { overflow: hidden !important; }
+:is(html, body):has(#modal-overlay.active, #career-summary-container) { overflow: hidden !important; }
 
 .modal {
     background: var(--card-bg);
@@ -429,7 +429,7 @@ html:has(#modal-overlay.active), body:has(#modal-overlay.active) { overflow: hid
     width: 100%;
     box-shadow: var(--shadow-hover);
     text-align: center;
-    transition: all 0.5s ease;
+    transition: background-color .2s ease;
     margin: auto 0;
     flex: 0 0 auto;
 }
@@ -671,22 +671,16 @@ html:has(#modal-overlay.active), body:has(#modal-overlay.active) { overflow: hid
     gap: 2px;
 }
 
-.difficulty-stars i {
-    font-size: 0.85rem;
-    color: #f1c40f;
-    text-shadow: 0 0 4px rgba(241, 196, 15, 0.5);
-    transition: all 0.2s ease;
+.rating-stars {
+    width: 90px;
+    height: 15px;
+    color: #2860ba;
+    stroke: currentColor;
+    stroke-linejoin: round;
+    stroke-width: 1.7;
 }
-
-.difficulty-stars i.fas {
-    filter: drop-shadow(0 0 2px rgba(241, 196, 15, 0.6));
-}
-
-.difficulty-stars i.far {
-    opacity: 0.3;
-    color: #b8b8b8;
-    text-shadow: none;
-}
+.reversed-card .rating-stars { color: #ff8882; }
+.gold-card .rating-stars { color: #9b6806; }
 
 .difficulty-label {
     font-size: 0.65rem;
@@ -714,6 +708,8 @@ html:has(#modal-overlay.active), body:has(#modal-overlay.active) { overflow: hid
 #game-screen { display: none; min-height: 100vh; padding: 10px; }
 
 .game-container {
+    position: relative;
+    z-index: 101; /* 季节和庆祝粒子留在面板后面 */
     display: grid;
     grid-template-columns: 260px 1fr 280px 260px;
     gap: 10px;
@@ -730,19 +726,10 @@ html:has(#modal-overlay.active), body:has(#modal-overlay.active) { overflow: hid
     box-shadow:
         0 4px 20px rgba(37, 99, 235, 0.08),
         0 1px 3px rgba(0, 0, 0, 0.05);
-    border: 1px solid rgba(37, 99, 235, 0.12);
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    border: none;
+    transition: box-shadow .18s ease, background-color .18s ease;
     position: relative;
     overflow: visible;
-}
-
-/* 面板悬停效果 */
-.panel:hover {
-    transform: translateY(-2px);
-    box-shadow:
-        0 8px 30px rgba(37, 99, 235, 0.12),
-        0 2px 6px rgba(0, 0, 0, 0.06);
-    border-color: rgba(37, 99, 235, 0.2);
 }
 
 .panel-title {
@@ -754,10 +741,8 @@ html:has(#modal-overlay.active), body:has(#modal-overlay.active) { overflow: hid
     align-items: center;
     flex-wrap: nowrap;
     gap: 6px;
-    padding: 8px 10px;
-    border-bottom: 2px solid var(--border-color);
-    border-radius: 8px 8px 0 0;
-    background: linear-gradient(135deg, rgba(37, 99, 235, 0.1) 0%, rgba(59, 130, 246, 0.05) 100%);
+    padding: 1px 0 8px;
+    border-bottom: 1px solid var(--border-color);
     position: relative;
 }
 
@@ -772,7 +757,7 @@ html:has(#modal-overlay.active), body:has(#modal-overlay.active) { overflow: hid
     display: flex;
     justify-content: space-between;
     margin-bottom: 3px;
-    font-size: 0.8rem;
+    font-size: 0.85rem;
 }
 
 .attribute-label .name { 
@@ -1218,48 +1203,6 @@ html:has(#modal-overlay.active), body:has(#modal-overlay.active) { overflow: hid
 
 .gold-display .gold-info i { color: #d68910; font-size: 1rem; }
 
-/* Buff栏 */
-.buff-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-    max-height: 80px;
-    overflow-y: auto;
-}
-
-.buff-tag {
-    padding: 3px 7px;
-    border-radius: 12px;
-    font-size: 0.65rem;
-    display: flex;
-    align-items: center;
-    gap: 3px;
-}
-
-.buff-tag.permanent {
-    background: linear-gradient(135deg, rgba(0,184,148,0.2), rgba(85,239,196,0.2));
-    color: #00a878;
-    border: 1px solid var(--success-color);
-}
-
-.buff-tag.temporary {
-    background: linear-gradient(135deg, rgba(116,185,255,0.2), rgba(162,155,254,0.2));
-    color: #4a90d9;
-    border: 1px solid var(--info-color);
-}
-
-.buff-tag.debuff {
-    background: linear-gradient(135deg, rgba(225,112,85,0.2), rgba(250,177,160,0.2));
-    color: #d63031;
-    border: 1px solid var(--danger-color);
-}
-
-.buff-tag.love {
-    background: linear-gradient(135deg, rgba(255,107,157,0.2), rgba(255,182,193,0.3));
-    color: var(--love-color);
-    border: 1px solid var(--love-color);
-}
-
 /* 科研成果栏 */
 .research-summary {
     display: grid;
@@ -1275,14 +1218,14 @@ html:has(#modal-overlay.active), body:has(#modal-overlay.active) { overflow: hid
     text-align: center;
 }
 
-.research-stat .label { font-size: 0.65rem; color: var(--text-secondary); }
+.research-stat .label { font-size: 0.72rem; color: var(--text-secondary); }
 .research-stat .value { font-size: 0.95rem; font-weight: 700; color: var(--primary-color); }
 
 /* 论文筛选按钮 */
 .research-stat.filter-btn {
     cursor: pointer;
     transition: all 0.2s ease;
-    border: 1px solid var(--border-color);
+    border: 1px solid transparent;
     position: relative;
     background: var(--light-bg);
 }
@@ -1301,7 +1244,7 @@ html:has(#modal-overlay.active), body:has(#modal-overlay.active) { overflow: hid
 }
 
 .research-stat.filter-btn:not(.active) {
-    opacity: 0.6;
+    opacity: 0.85;
     background: var(--light-bg);
 }
 
@@ -1372,10 +1315,11 @@ html:has(#modal-overlay.active), body:has(#modal-overlay.active) { overflow: hid
 .log-content {
     height: 320px;
     overflow-y: auto;
-    padding: 8px;
-    background: var(--light-bg);
-    border-radius: 10px;
+    padding: 2px 4px 2px 0;
 }
+
+#event-preview { flex: 1; min-width: 0; flex-wrap: wrap; row-gap: 5px; }
+#event-preview .btn { flex-shrink: 0; }
 
 .log-entry {
     padding: 7px 9px 7px 12px;
@@ -1541,7 +1485,7 @@ html:has(#modal-overlay.active), body:has(#modal-overlay.active) { overflow: hid
 /* 操作栏 - 统一简洁风格 */
 .action-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
     margin-bottom: 10px;
     padding-top: 4px;
@@ -1554,8 +1498,8 @@ html:has(#modal-overlay.active), body:has(#modal-overlay.active) { overflow: hid
     align-items: center;
     gap: 6px;
     font-size: 0.85rem;
-    background: linear-gradient(145deg, #ffffff, var(--light-bg));
-    border: 1px solid var(--border-color);
+    background: var(--light-bg);
+    border: 1px solid transparent;
     border-radius: 10px;
     color: var(--text-primary);
     transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
@@ -1563,9 +1507,7 @@ html:has(#modal-overlay.active), body:has(#modal-overlay.active) { overflow: hid
     -webkit-tap-highlight-color: transparent;
     position: relative;
     overflow: hidden;
-    box-shadow:
-        0 2px 4px rgba(0, 0, 0, 0.05),
-        inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    justify-content: center;
     cursor: pointer;
 }
 
@@ -1581,11 +1523,8 @@ html:has(#modal-overlay.active), body:has(#modal-overlay.active) { overflow: hid
     background: linear-gradient(145deg, rgba(59, 130, 246, 0.12), rgba(59, 130, 246, 0.08));
     color: var(--primary-color);
     border-color: var(--secondary-color);
-    transform: translateY(-3px);
-    box-shadow:
-        0 6px 16px rgba(59, 130, 246, 0.18),
-        0 2px 4px rgba(0, 0, 0, 0.05),
-        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.12);
 }
 
 /* 涟漪效果基础 */
@@ -1698,18 +1637,16 @@ html:has(#modal-overlay.active), body:has(#modal-overlay.active) { overflow: hid
     50% { transform: translateX(3px); }
 }
 
-/* 下一月按钮特殊样式 - 统一风格但添加亮色边框突出 */
+/* 下一月主按钮 */
 .action-btn-next {
-    background: var(--light-bg);
-    color: var(--primary-color);
-    border: 2px solid var(--primary-color);
-    box-shadow: 0 0 8px rgba(37, 99, 235, 0.3);
+    background: var(--primary-color);
+    color: white;
+    border-color: transparent;
 }
 
 .action-btn-next:hover:not(:disabled) {
-    background: rgba(37, 99, 235, 0.1);
-    border-color: var(--secondary-color);
-    box-shadow: 0 0 12px rgba(37, 99, 235, 0.5);
+    background: #1d4ed8;
+    color: white;
 }
 
 /* 功能按钮区 */
@@ -1723,15 +1660,15 @@ html:has(#modal-overlay.active), body:has(#modal-overlay.active) { overflow: hid
 
 .utility-btn {
     flex: 1;
-    min-width: 60px;
+    min-width: 0;
     padding: 8px 10px;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 4px;
-    font-size: 0.7rem;
+    font-size: 0.76rem;
     background: var(--light-bg);
-    border: 1px solid var(--border-color);
+    border: none;
     border-radius: 8px;
     color: var(--text-secondary);
     transition: all 0.2s ease;
@@ -1795,104 +1732,26 @@ html:has(#modal-overlay.active), body:has(#modal-overlay.active) { overflow: hid
 
 .action-cost {
     font-size: 0.75rem;
-    opacity: 0.8;
+    opacity: 1;
 }
 
 /* 论文工作站 */
 .paper-slots { display: flex; flex-direction: column; gap: 10px; }
 
 .paper-slot {
-    padding: 12px 10px;
-    background: var(--light-bg);
-    border-radius: 10px;
-    border: 2px dashed var(--border-color);
     position: relative;
     overflow: hidden;
 }
 
-.paper-slot.active {
-    border-style: solid;
-    border-color: var(--primary-color);
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    transform-style: preserve-3d;
-    perspective: 1000px;
+.paper-slot.locked, .relationship-slot.locked {
+    padding: 9px 0;
+    background: var(--light-bg);
+    color: var(--text-secondary);
+    text-align: center;
+    font-size: 0.78rem;
+    border-radius: 8px;
 }
 
-/* 论文槽全息闪光效果 */
-.paper-slot.active::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: -100%;
-    width: 60%;
-    height: 100%;
-    background: linear-gradient(
-        90deg,
-        transparent,
-        rgba(255, 255, 255, 0.25),
-        transparent
-    );
-    transform: skewX(-15deg);
-    transition: left 0.6s ease;
-    pointer-events: none;
-    z-index: 10;
-}
-
-.paper-slot.active:hover::after {
-    left: 150%;
-}
-
-.paper-slot.active:hover {
-    transform: translateY(-4px) rotateX(2deg) scale(1.01);
-    box-shadow:
-        0 12px 24px rgba(37, 99, 235, 0.12),
-        0 0 15px rgba(37, 99, 235, 0.06),
-        inset 0 1px 0 rgba(255, 255, 255, 0.4);
-    z-index: 10;
-    position: relative;
-}
-
-.paper-slot.locked { opacity: 0.5; }
-
-/* 期刊槽（升级槽位）悬浮效果 */
-.paper-slot.upgraded-slot {
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    transform-style: preserve-3d;
-    perspective: 1000px;
-}
-
-.paper-slot.upgraded-slot::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: -100%;
-    width: 60%;
-    height: 100%;
-    background: linear-gradient(
-        90deg,
-        transparent,
-        rgba(167, 139, 250, 0.3),
-        transparent
-    );
-    transform: skewX(-15deg);
-    transition: left 0.6s ease;
-    pointer-events: none;
-    z-index: 10;
-}
-
-.paper-slot.upgraded-slot:hover::after {
-    left: 150%;
-}
-
-.paper-slot.upgraded-slot:hover {
-    transform: translateY(-4px) rotateX(2deg) scale(1.01);
-    box-shadow:
-        0 12px 24px rgba(167, 139, 250, 0.15),
-        0 0 15px rgba(167, 139, 250, 0.08),
-        inset 0 1px 0 rgba(255, 255, 255, 0.4);
-    z-index: 10;
-    position: relative;
-}
 
 /* 投稿详细信息显示 */
 .reviewing-detail-info {
@@ -1916,7 +1775,7 @@ html:has(#modal-overlay.active), body:has(#modal-overlay.active) { overflow: hid
 }
 
 .paper-slot .slot-title { font-weight: 600; color: var(--primary-color); font-size: 0.85rem; }
-.paper-slot .paper-title { font-size: 0.75rem; font-weight: 500; margin: 0 0 8px 0; word-break: break-word; line-height: 1.2; }
+.paper-slot .paper-title { font-size: 0.83rem; font-weight: 500; margin: 0 0 8px 0; word-break: break-word; line-height: 1.2; }
 
 .paper-scores {
     display: grid;
@@ -2012,17 +1871,18 @@ html:has(#modal-overlay.active), body:has(#modal-overlay.active) { overflow: hid
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 3px 8px;
+    padding: 4px 2px;
     border-radius: 6px;
     background: var(--border-color);
     color: var(--text-secondary);
     font-weight: 500;
-    transition: all 0.3s ease;
-    min-width: 42px;
+    transition: background-color .16s, color .16s;
+    min-width: 0;
+    flex: 1;
 }
 
 .paper-progress-flow .step-label .step-name {
-    font-size: 0.55rem;
+    font-size: 0.68rem;
     opacity: 1;
 }
 
@@ -2034,7 +1894,6 @@ html:has(#modal-overlay.active), body:has(#modal-overlay.active) { overflow: hid
 .paper-progress-flow .step-label.completed {
     background: #e7f4ed;
     color: #166534;
-    border: 1px solid #86b99b;
 }
 
 .paper-progress-flow .step-label.completed .step-score {
@@ -2044,18 +1903,13 @@ html:has(#modal-overlay.active), body:has(#modal-overlay.active) { overflow: hid
 .paper-progress-flow .step-label.ready {
     background: #e8efff;
     color: #1e40af;
-    border: 1px solid #91a9db;
-    animation: readyPulse 1.5s ease-in-out infinite;
+    font-weight: 600;
 }
 
 .paper-progress-flow .step-label.ready .step-score {
     color: #1e40af;
 }
 
-@keyframes readyPulse {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.3); }
-    50% { box-shadow: 0 0 8px 2px rgba(37, 99, 235, 0.5); }
-}
 
 .paper-progress-flow .step-arrow {
     color: var(--border-color);
@@ -2068,11 +1922,7 @@ html:has(#modal-overlay.active), body:has(#modal-overlay.active) { overflow: hid
 
 /* 会议信息栏样式 */
 .conference-info-bar {
-    padding: 10px 12px;
-    background: #f8fafc;
-    border: 1px solid #d8e1ed;
-    border-radius: 10px;
-    margin-bottom: 0;
+    padding: 2px 0 0;
 }
 
 .conference-info-title {
@@ -2082,8 +1932,13 @@ html:has(#modal-overlay.active), body:has(#modal-overlay.active) { overflow: hid
     margin-bottom: 6px;
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
+    justify-content: space-between;
+    flex-wrap: wrap;
 }
+
+.review-date { color: var(--text-primary); font-weight: 500; }
+.review-warning { font-size: 0.75rem; color: #b45309; margin-bottom: 4px; }
 
 .conference-info-list {
     display: flex;
@@ -2094,7 +1949,7 @@ html:has(#modal-overlay.active), body:has(#modal-overlay.active) { overflow: hid
 .conf-item {
     padding: 6px 0;
     border-radius: 0;
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     font-weight: 500;
     cursor: pointer;
     transition: all 0.2s ease;
@@ -2127,8 +1982,8 @@ html:has(#modal-overlay.active), body:has(#modal-overlay.active) { overflow: hid
 .conference-info-list .conf-item:last-child { border-bottom: 0; }
 .conf-name { font-weight: 600; min-width: 0; }
 .conf-metrics { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-.conf-average { color: #475569; font-size: 0.65rem; white-space: nowrap; }
-.conf-location { color: #334155; font-size: 0.7rem; white-space: nowrap; }
+.conf-average { color: #475569; font-size: 0.72rem; white-space: nowrap; }
+.conf-location { color: #334155; font-size: 0.75rem; white-space: nowrap; }
 
 .paper-scores-compact .score-item {
     color: var(--text-secondary);
@@ -2151,7 +2006,7 @@ html:has(#modal-overlay.active), body:has(#modal-overlay.active) { overflow: hid
     padding: 6px 4px;
     border: 1px solid var(--border-color);
     border-radius: 6px;
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.2s ease;
@@ -2160,10 +2015,6 @@ html:has(#modal-overlay.active), body:has(#modal-overlay.active) { overflow: hid
     color: var(--text-primary);
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
-}
-
-.submit-btn:hover:not(:disabled) {
-    transform: translateY(-1px);
 }
 
 .submit-btn:disabled {
@@ -2221,7 +2072,7 @@ html:has(#modal-overlay.active), body:has(#modal-overlay.active) { overflow: hid
 .new-paper-btn {
     width: 100%;
     padding: 15px;
-    border: 2px dashed var(--primary-color);
+    border: 1px dashed var(--primary-color);
     background: transparent;
     color: var(--primary-color);
     border-radius: 8px;
@@ -2234,29 +2085,16 @@ html:has(#modal-overlay.active), body:has(#modal-overlay.active) { overflow: hid
 .new-paper-btn:hover { background: rgba(108,92,231,0.1); }
 
 .reviewing-badge {
-    display: inline-block;
     padding: 2px 6px;
-    background: var(--warning-color);
-    color: var(--text-primary);
-    border-radius: 10px;
-    font-size: 0.65rem;
-    font-weight: 500;
+    color: #6243ad;
+    background: #eee6ff;
+    border-radius: 5px;
+    font-size: .73rem;
+    font-weight: 600;
 }
-
-.reviewing-badge.grade-A {
-    background: linear-gradient(135deg, #e17055, #fab1a0);
-    color: white;
-}
-
-.reviewing-badge.grade-B {
-    background: linear-gradient(135deg, #fdcb6e, #ffeaa7);
-    color: var(--text-primary);
-}
-
-.reviewing-badge.grade-C {
-    background: linear-gradient(135deg, #00b894, #55efc4);
-    color: white;
-}
+.reviewing-badge.grade-A { color: #9a3412; background: #ffe5d9; }
+.reviewing-badge.grade-B { color: #854d0e; background: #ffeab2; }
+.reviewing-badge.grade-C { color: #065f46; background: #cbf3e4; }
 
 /* 商店样式 */
 .shop-item {
@@ -2310,57 +2148,56 @@ html:has(#modal-overlay.active), body:has(#modal-overlay.active) { overflow: hid
 ::-webkit-scrollbar-track { background: var(--light-bg); border-radius: 2px; }
 ::-webkit-scrollbar-thumb { background: var(--secondary-color); border-radius: 2px; }
 
-/* 人际关系面板样式 */
-#relationship-panel {
-    background: var(--card-bg);
-    border-radius: 12px;
-    padding: 12px;
-}
-
-.relationship-slot {
-    transition: all 0.2s ease;
-}
-
-.relationship-slot.filled:hover {
-    background: linear-gradient(135deg, rgba(108,92,231,0.08), rgba(162,155,254,0.08)) !important;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(108,92,231,0.15);
-}
-
-.relationship-slot.empty {
-    opacity: 0.7;
-    transition: all 0.2s ease;
-}
-
-.relationship-slot.empty:hover {
-    opacity: 1;
-    transform: translateY(-1px);
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-}
-
-/* 中等宽度：保持4列布局，允许水平滚动 */
-@media (max-width: 1500px) and (min-width: 769px) {
-    html {
-        overflow-x: scroll !important;
-        overflow-y: scroll !important;
-        min-width: 1100px;
-    }
-    body {
-        overflow-x: visible !important;
-        overflow-y: visible !important;
-        min-width: 1100px;
-    }
-    #start-screen {
-        min-width: 1100px;
-    }
-    #game-screen {
-        overflow-x: visible !important;
-        min-width: 1100px;
-    }
+/* 中等窗口保留桌面四栏，按可用宽度收紧列间距和内边距。 */
+@media (min-width: 769px) and (max-width: 1500px) {
     .game-container {
-        min-width: 1100px;
-        grid-template-columns: 240px 1fr 260px 240px;
+        grid-template-columns: min(21%, 240px) minmax(0, 1fr) min(23.5%, 260px) min(22%, 240px);
     }
+    .game-container > * { min-width: 0; }
+}
+@media (min-width: 769px) and (max-width: 1120px) {
+    #game-screen { padding: 6px; }
+    .game-container { gap: 7px; }
+    .game-container .panel { padding: 10px; }
+    .game-container .panel-title { gap: 4px; font-size: .88rem; }
+    .game-container .time-display-panel { padding: 9px 7px !important; margin-bottom: 0; }
+    .time-display-content { gap: 3px; flex-wrap: wrap; }
+    .time-display-content .time-main { gap: 4px; }
+    .time-display-content .time-year { font-size: .94rem; }
+    .time-display-content .time-month { font-size: .82rem; }
+    .time-display-content :is(.time-season,.time-remaining) { font-size: .75rem; padding-inline: 5px; }
+    .game-container .action-grid { gap: 6px; }
+    .game-container .utility-btn { padding: 7px 3px; }
+    .game-container .currency-display { flex-wrap: wrap; gap: 6px; }
+    .game-container .currency-item { padding-inline: 5px; }
+    .game-container .person-actions { flex-wrap: wrap; }
+    .game-container .paper-actions-compact { gap: 3px; flex-wrap: wrap; }
+    .game-container .paper-actions-compact .submit-btn { padding-inline: 2px; }
+    .game-container .paper-actions-compact .grade-s,
+    .game-container .paper-actions-compact .grade-s-sub { flex-basis: 40%; }
+    .game-container .paper-actions-compact .abandon { flex-basis: 29px; }
+    .game-container .paper-progress-flow { gap: 0; }
+    .game-container .conf-metrics { gap: 2px 5px; }
+    .game-container .conf-name { flex: none; }
+}
+@media (min-width: 769px) and (max-width: 950px) {
+    .game-container .time-display-content { justify-content: center; }
+    .game-container .time-main { justify-content: center; width: 100%; }
+    .game-container .panel-title .btn :is(i,svg) { display: none; }
+    .game-container .panel-title { font-size: .83rem; }
+    .game-container .attribute-label { font-size: .77rem; }
+    .game-container .action-grid .action-top { flex-wrap: wrap; gap: 4px; justify-content: center; }
+    .game-container .action-grid .action-top span { font-size: .8rem; }
+    .game-container .action-grid .action-top svg { width: 18px; height: 18px; }
+    .game-container .action-grid .action-cost { font-size: .71rem; }
+    .game-container .utility-buttons { gap: 1px; }
+    .game-container .paper-actions-compact .submit-btn { min-width: 41px; }
+    .game-container .paper-progress-flow .step-arrow { display: none; }
+    .game-container .paper-progress-flow { gap: 2px; }
+    .game-container .person-actions .btn { min-width: 60%; }
+}
+@media (min-width: 769px) and (max-height: 800px) {
+    .game-container .log-content { height: min(300px, 36vh); min-height: 175px; }
 }
 
 /* 移动端：单列流式布局 */
@@ -2613,7 +2450,7 @@ body.season-winter .time-display-panel {
     width: 100%;
     height: 100%;
     pointer-events: none;
-    z-index: 9999;
+    z-index: 100;
     overflow: hidden;
 }
 
@@ -2706,8 +2543,7 @@ body.season-winter .time-display-panel {
     }
 
     .left-column { display: flex; flex-direction: column; }
-    #graduation-panel { order: 1; }
-    #attributes-panel { order: 3; }
+    #attributes-panel { order: 1; }
     #research-panel { order: 2; }
 
     .middle-column { display: flex; flex-direction: column; }
@@ -2731,8 +2567,15 @@ body.season-winter .time-display-panel {
     .panel-title { font-size: 0.85rem; padding-bottom: 6px; margin-bottom: 8px; }
 
     .log-content { height: 200px; padding: 6px; }
-    .action-grid { grid-template-columns: repeat(3, 1fr); gap: 5px; }
-    .action-btn { padding: 12px 8px; font-size: 0.75rem; min-height: 60px; }
+    .action-grid { gap: 5px; }
+    .action-btn { padding: 10px 4px; font-size: 0.8rem; min-height: 60px; justify-content: center; }
+    .action-btn .action-top { flex-wrap: wrap; justify-content: center; gap: 3px; }
+    .action-btn .action-top i { font-size: 1rem; }
+    .utility-btn { padding: 8px 4px; }
+    .research-stat { display: flex; gap: 6px; justify-content: center; align-items: center; }
+    .research-stat .label { font-size: 0.75rem; }
+    .panel { scroll-margin-top: 55px; }
+    .submit-btn { min-height: 36px; }
 
     .modal { max-width: 95%; max-height: 90vh; padding: 15px; }
     .modal-title { font-size: 1.1rem; }
@@ -2741,8 +2584,8 @@ body.season-winter .time-display-panel {
 
 @media (max-width: 400px) {
     .character-grid { grid-template-columns: 1fr; }
-    .action-grid { grid-template-columns: repeat(2, 1fr); }
 }
+
 
 /* 移动端底部快捷栏 */
 .mobile-quick-bar {
@@ -2772,7 +2615,7 @@ body.season-winter .time-display-panel {
     flex-direction: column;
     align-items: center;
     gap: 2px;
-    padding: 8px 12px;
+    padding: 8px 6px;
     border: none;
     background: var(--light-bg);
     border-radius: 8px;
@@ -2795,7 +2638,7 @@ body.season-winter .time-display-panel {
         /* 安全区域适配 */
         padding-bottom: max(8px, env(safe-area-inset-bottom));
     }
-    #game-screen { padding-bottom: 70px; }
+    #game-screen { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
 }
 
 /* ==================== 折叠功能CSS样式（增强版）==================== */
@@ -2805,7 +2648,7 @@ body.season-winter .time-display-panel {
 .panel-title.clickable {
     cursor: pointer;
     user-select: none;
-    transition: all 0.3s ease;
+    transition: color .16s ease;
     display: flex;
     align-items: center;
 }
@@ -2920,27 +2763,25 @@ body.season-winter .time-display-panel {
 }
 
 /* 快速展开/收起所有按钮 */
-.collapse-all-btn {
-    position: fixed;
-    bottom: 80px;
-    right: 15px;
-    z-index: 99;
-    padding: 8px 12px;
-    background: var(--card-bg);
-    border: 1px solid var(--border-color);
-    border-radius: 20px;
-    font-size: 0.75rem;
-    cursor: pointer;
-    box-shadow: var(--shadow);
-    display: none;
-}
+.collapse-all-btn { display: none; }
 
 @media (max-width: 768px) {
     .collapse-all-btn {
-        display: flex;
+        display: inline-flex;
         align-items: center;
-        gap: 5px;
+        gap: 4px;
+        min-height: 34px;
+        padding: 0 8px;
+        font: inherit;
+        font-size: 0.75rem;
+        white-space: nowrap;
+        background: var(--card-bg);
+        color: var(--text-primary);
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
     }
+    .collapse-all-btn:active { background: var(--light-bg); }
 }
 
 /* ==================== 角色卡片折叠功能 ==================== */
@@ -3376,7 +3217,7 @@ body.season-winter .time-display-panel {
 .constellation-panel {
     border-radius: 16px;
     overflow: hidden;
-    transition: all 0.3s ease;
+    transition: border-color .18s ease, box-shadow .18s ease;
 }
 
 /* 星盘面板默认样式（蓝白学院风） */
@@ -4297,16 +4138,6 @@ body.season-winter .time-display-panel {
     color: #1d4ed8 !important;
 }
 
-.preview-card:not(.gold-card):not(.reversed-card) .difficulty-stars i.fas {
-    color: #2563eb !important;
-    text-shadow: 0 0 6px rgba(59, 130, 246, 0.4);
-}
-
-.preview-card:not(.gold-card):not(.reversed-card) .difficulty-stars i.far {
-    color: #93c5fd !important;
-    opacity: 0.5;
-}
-
 .preview-card:not(.gold-card):not(.reversed-card) .meta-records {
     background: rgba(59, 130, 246, 0.06) !important;
 }
@@ -4457,22 +4288,6 @@ body.season-winter .time-display-panel {
     color: #fca5a5 !important;
 }
 
-.preview-card.reversed-card:not(.gold-card) .difficulty-stars i.fas.fa-star {
-    color: #ef4444 !important;
-    text-shadow: 0 0 8px rgba(239, 68, 68, 0.6);
-}
-
-/* 半颗星移除发光效果，避免显示模糊 */
-.preview-card.reversed-card:not(.gold-card) .difficulty-stars i.fas.fa-star-half-alt {
-    color: #ef4444 !important;
-    text-shadow: none !important;
-}
-
-.preview-card.reversed-card:not(.gold-card) .difficulty-stars i.far {
-    color: #7f1d1d !important;
-    opacity: 0.6;
-}
-
 /* 逆位卡牌记录表格样式 - 深红背景 */
 .preview-card.reversed-card:not(.gold-card) .meta-records {
     background: rgba(127, 29, 29, 0.4) !important;
@@ -4593,23 +4408,6 @@ body.season-winter .time-display-panel {
 
 .preview-card.gold-card .awaken-desc {
     color: #6b5210 !important;
-}
-
-/* 真大多数卡牌难度星星 - 暗黄色不发光 */
-.preview-card.gold-card .difficulty-stars i {
-    color: #b8860b !important;
-    text-shadow: none !important;
-}
-
-.preview-card.gold-card .difficulty-stars i.fas {
-    color: #b8860b !important;
-    filter: none !important;
-}
-
-.preview-card.gold-card .difficulty-stars i.far {
-    color: #8b6914 !important;
-    opacity: 0.5;
-    text-shadow: none !important;
 }
 
 .preview-card.gold-card .difficulty-container {
@@ -5064,10 +4862,10 @@ body.season-winter .time-display-panel {
         top: 0;
         left: 0;
         right: 0;
-        z-index: 1000;
+        z-index: 998;
         margin: 0;
         border-radius: 0 !important;
-        padding: 8px 15px !important;
+        padding: 6px 10px !important;
         box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
     }
 
@@ -6374,57 +6172,8 @@ body.season-winter .time-display-panel {
 /* 关系槽位基础样式 */
 .relationship-slot {
     position: relative;
-    border-radius: 12px;
-    transition: all 0.3s ease;
-    overflow: hidden;
 }
 
-/* 已填充的槽位悬停效果 */
-.relationship-slot:not(.locked):hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-}
-
-/* 锁定槽位样式 */
-.relationship-slot.locked {
-    position: relative;
-    background: linear-gradient(135deg, rgba(0, 0, 0, 0.03), rgba(0, 0, 0, 0.06));
-    border: 2px dashed rgba(127, 140, 141, 0.4);
-    cursor: not-allowed;
-}
-
-.relationship-slot.locked::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: repeating-linear-gradient(
-        45deg,
-        transparent,
-        transparent 10px,
-        rgba(127, 140, 141, 0.03) 10px,
-        rgba(127, 140, 141, 0.03) 20px
-    );
-    pointer-events: none;
-}
-
-/* 锁定槽位脉冲动画 */
-.relationship-slot.locked {
-    animation: lockedPulse 3s ease-in-out infinite;
-}
-
-@keyframes lockedPulse {
-    0%, 100% {
-        opacity: 0.6;
-        border-color: rgba(127, 140, 141, 0.4);
-    }
-    50% {
-        opacity: 0.75;
-        border-color: rgba(127, 140, 141, 0.6);
-    }
-}
 
 /* 人物头像容器 */
 .relationship-avatar {
@@ -6551,28 +6300,11 @@ body.season-winter .time-display-panel {
 .relationship-bar-fill {
     height: 100%;
     border-radius: 3px;
-    transition: width 0.5s ease-out;
+    transition: width 0.2s ease-out;
     position: relative;
     overflow: hidden;
 }
 
-/* 关系条流动光泽效果 */
-.relationship-bar-fill::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: -100%;
-    width: 200%;
-    height: 100%;
-    background: linear-gradient(90deg,
-        transparent 0%,
-        rgba(255,255,255,0.15) 25%,
-        rgba(255,255,255,0.4) 50%,
-        rgba(255,255,255,0.15) 75%,
-        transparent 100%);
-    animation: relationshipFlow 2.5s linear infinite;
-    pointer-events: none;
-}
 
 /* 关系条顶部光泽 */
 .relationship-bar-fill::after {
@@ -6587,10 +6319,6 @@ body.season-winter .time-display-panel {
     pointer-events: none;
 }
 
-@keyframes relationshipFlow {
-    0% { transform: translateX(0); }
-    100% { transform: translateX(50%); }
-}
 
 /* 任务进度条 - 金色 */
 .relationship-bar-fill.task {
@@ -6602,62 +6330,6 @@ body.season-winter .time-display-panel {
     background: linear-gradient(90deg, #e91e63, #f48fb1);
 }
 
-/* 进度条满时发光效果 */
-.relationship-bar-fill.full {
-    animation: barFullGlow 1.5s ease-in-out infinite;
-}
-
-@keyframes barFullGlow {
-    0%, 100% {
-        box-shadow: inset 0 0 5px rgba(255, 255, 255, 0.3);
-    }
-    50% {
-        box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.6);
-    }
-}
-
-/* 进度条变化时闪烁 - 增加时绿色 */
-.relationship-bar-fill.pulse-increase {
-    animation: relationPulseIncrease 0.6s ease-out;
-}
-
-/* 进度条变化时闪烁 - 减少时红色 */
-.relationship-bar-fill.pulse-decrease {
-    animation: relationPulseDecrease 0.6s ease-out;
-}
-
-@keyframes relationPulseIncrease {
-    0% { filter: brightness(1.1); }
-    30% { filter: brightness(2.0) drop-shadow(0 0 6px rgba(34, 197, 94, 0.8)); }
-    100% { filter: brightness(1.1); }
-}
-
-@keyframes relationPulseDecrease {
-    0% { filter: brightness(1.1); }
-    30% { filter: brightness(1.7) drop-shadow(0 0 6px rgba(239, 68, 68, 0.8)); }
-    100% { filter: brightness(1.1); }
-}
-
-/* 数值跳动动画 */
-.relationship-bar-value.value-change {
-    animation: valueJump 0.5s ease-out;
-}
-
-@keyframes valueJump {
-    0% { transform: scale(1); color: var(--text-secondary); }
-    30% { transform: scale(1.3); color: var(--success-color); }
-    100% { transform: scale(1); color: var(--text-secondary); }
-}
-
-.relationship-bar-value.value-decrease {
-    animation: valueJumpDecrease 0.5s ease-out;
-}
-
-@keyframes valueJumpDecrease {
-    0% { transform: scale(1); color: var(--text-secondary); }
-    30% { transform: scale(1.3); color: var(--danger-color); }
-    100% { transform: scale(1); color: var(--text-secondary); }
-}
 
 .relationship-bar-value {
     width: 35px;
@@ -6666,44 +6338,6 @@ body.season-winter .time-display-panel {
     font-size: 0.65rem;
     color: var(--text-secondary);
     position: relative;
-}
-
-/* 关系条飞出数字效果 */
-.relation-floating-change {
-    position: absolute;
-    right: 0;
-    top: -10px;
-    font-size: 0.8rem;
-    font-weight: 700;
-    pointer-events: none;
-    animation: relationFloatUp 1s ease-out forwards;
-    z-index: 20;
-    white-space: nowrap;
-}
-
-.relation-floating-change.positive {
-    color: #22c55e;
-    text-shadow: 0 0 4px rgba(34, 197, 94, 0.5);
-}
-
-.relation-floating-change.negative {
-    color: #ef4444;
-    text-shadow: 0 0 4px rgba(239, 68, 68, 0.5);
-}
-
-@keyframes relationFloatUp {
-    0% {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-    }
-    70% {
-        opacity: 1;
-        transform: translateY(-15px) scale(1.2);
-    }
-    100% {
-        opacity: 0;
-        transform: translateY(-25px) scale(0.8);
-    }
 }
 
 /* 关系操作按钮 */
@@ -6740,24 +6374,6 @@ body.season-winter .time-display-panel {
     }
 }
 
-/* 新增关系入场动画 */
-.relationship-slot.new-entry {
-    animation: relationshipEnter 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-@keyframes relationshipEnter {
-    0% {
-        opacity: 0;
-        transform: translateX(-30px) scale(0.9);
-    }
-    60% {
-        transform: translateX(5px) scale(1.02);
-    }
-    100% {
-        opacity: 1;
-        transform: translateX(0) scale(1);
-    }
-}
 
 /* 导师特殊样式 */
 .relationship-slot.advisor-slot {

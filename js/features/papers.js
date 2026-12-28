@@ -270,31 +270,36 @@
 			const statsB = getConferenceStatsForDisplay(gameState.month, 'B', gameState.isReversed);
 			const statsC = getConferenceStatsForDisplay(gameState.month, 'C', gameState.isReversed);
 
-			// 在所有槽之前添加统一的会议信息栏（点击显示弹窗）
+			// 本月新投稿的预计出结果时间，已投稿的各槽仍显示各自倒计时。
+			const beyondTerm = gameState.totalMonths + CONFERENCE_REVIEW_MONTHS > gameState.maxYears * 12;
 			html += `<div class="conference-info-bar">
-				<div class="conference-info-title"><i class="fas fa-calendar-alt"></i> 本月可投会议（4个月后开会）</div>
+				<div class="conference-info-title">
+					<span>本月投稿</span>
+					<span class="review-date">${reviewResultDate(CONFERENCE_REVIEW_MONTHS)}出结果</span>
+				</div>
+				${beyondTerm ? '<div class="review-warning">审稿结果将晚于当前毕业时间</div>' : ''}
 				<div class="conference-info-list">
-					<div class="conf-item conf-a" onclick="showConferenceInfoModal(${gameState.month}, 'A', ${gameState.isReversed})">
+					<button type="button" class="conf-item conf-a" onclick="showConferenceInfoModal(${gameState.month}, 'A', ${gameState.isReversed})">
 						<span class="conf-name">A: ${confA.name}</span>
 						<span class="conf-metrics">
 							<span class="conf-average">均分${statsA.hasEnoughData ? statsA.avgAcceptedScore : '?'}</span>
 							<span class="conf-location">${regionA.icon} ${locA.city}</span>
 						</span>
-					</div>
-					<div class="conf-item conf-b" onclick="showConferenceInfoModal(${gameState.month}, 'B', ${gameState.isReversed})">
+					</button>
+					<button type="button" class="conf-item conf-b" onclick="showConferenceInfoModal(${gameState.month}, 'B', ${gameState.isReversed})">
 						<span class="conf-name">B: ${confB.name}</span>
 						<span class="conf-metrics">
 							<span class="conf-average">均分${statsB.hasEnoughData ? statsB.avgAcceptedScore : '?'}</span>
 							<span class="conf-location">${regionB.icon} ${locB.city}</span>
 						</span>
-					</div>
-					<div class="conf-item conf-c" onclick="showConferenceInfoModal(${gameState.month}, 'C', ${gameState.isReversed})">
+					</button>
+					<button type="button" class="conf-item conf-c" onclick="showConferenceInfoModal(${gameState.month}, 'C', ${gameState.isReversed})">
 						<span class="conf-name">C: ${confC.name}</span>
 						<span class="conf-metrics">
 							<span class="conf-average">均分${statsC.hasEnoughData ? statsC.avgAcceptedScore : '?'}</span>
 							<span class="conf-location">${regionC.icon} ${locC.city}</span>
 						</span>
-					</div>
+					</button>
 				</div>
 			</div>`;
 
@@ -310,19 +315,16 @@
 
 				if (!unlocked) {
 					const req = [0, 6, 12, 18][i];
-					html += `<div class="paper-slot locked"
-						style="display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(0,0,0,0.05);border-radius:10px;border:2px dashed var(--border-color);min-height:50px;opacity:0.6;">
-						<span style="font-size:0.85rem;color:var(--text-secondary);">🔒 科研≥${req}解锁</span>
-					</div>`;
+					html += `<div class="paper-slot locked">🔒 科研≥${req}解锁</div>`;
 				} else if (!paper) {
 					// ★★★ 升级槽位的空槽显示特殊样式 ★★★
 					if (isUpgraded) {
-						html += `<div class="paper-slot upgraded-slot" style="background:linear-gradient(135deg,#f3e8ff,#ede9fe);border:2px solid #c4b5fd;">
+						html += `<div class="paper-slot upgraded-slot">
 							<div class="slot-header">
 								<span class="slot-title" style="color:#6d28d9;"><i class="fas fa-crown"></i> 期刊槽${i + 1}</span>
-								<span style="font-size:0.7rem;color:#7c3aed;">📖 分数不衰减</span>
+								<span style="font-size:0.7rem;color:#7c3aed;">📖 送审后不衰减</span>
 							</div>
-							<button class="new-paper-btn" onclick="createNewPaper(${i})" style="background:linear-gradient(135deg,#a78bfa,#8b5cf6);color:white;border:none;">
+							<button class="new-paper-btn journal-new" onclick="createNewPaper(${i})">
 								<i class="fas fa-plus"></i> 开启期刊论文
 							</button>
 						</div>`;
@@ -330,7 +332,7 @@
 						// 解锁后的空槽只显示开启按钮
 						let upgradeBtn = '';
 						if (canUpgrade) {
-							upgradeBtn = `<button class="btn btn-warning" onclick="upgradeSlot(${i})" style="margin-top:8px;width:100%;font-size:0.75rem;">
+							upgradeBtn = `<button class="btn btn-warning upgrade-slot" onclick="upgradeSlot(${i})" style="margin-top:8px;width:100%;font-size:0.75rem;">
 								<i class="fas fa-arrow-up"></i> 升级为期刊槽
 							</button>`;
 						}
@@ -364,8 +366,8 @@
 							<div class="reviewing-detail-info">
 								<span class="${reviewingBadgeClass}" style="margin-right:6px;">${gradeLabel}</span>
 								<span style="font-weight:600;">${confName}</span>
-								<span style="color:var(--text-secondary);font-size:0.65rem;margin-left:4px;">📍${confRegion}</span>
-								<span style="color:var(--primary-color);font-size:0.65rem;margin-left:4px;">⏱️${remainingMonths}月</span>
+								<span class="reviewing-place">📍${confRegion}</span>
+								<span class="reviewing-months">还剩${remainingMonths}个月</span>
 							</div>`;
 					}
 
@@ -384,10 +386,10 @@
 						const revisingType = paper.journalRevisingType || '';  // 'nature' or 'nature-sub'
 
 						// 状态提示
-						let statusBadge = '<span style="font-size:0.65rem;color:#7c3aed;">📖 期刊槽</span>';
+						let statusBadge = '';
 						if (isRevising) {
 							const typeName = revisingType === 'nature' ? 'Nature' : 'Nature子刊';
-							statusBadge = `<span style="font-size:0.65rem;color:#22c55e;font-weight:600;">📝 ${typeName}修改中（不衰减）</span>`;
+							statusBadge = `<span class="journal-revision">📝 ${typeName}修改中（不衰减）</span>`;
 						}
 
 						// 按钮区域
@@ -397,27 +399,27 @@
 							if (revisingType === 'nature') {
 								// Nature修改中：可接收Nature(500分+20金) 或 转投子刊(250分+10金)
 								actionButtons = `
-									<button class="submit-btn grade-s" onclick="acceptJournalPaper(${i},'nature')" ${!canAcceptNature?'disabled':''} title="需要500分+20金OA费" style="background:linear-gradient(135deg,#22c55e,#16a34a);color:white;${canAcceptNature?'':'opacity:0.5;'}">
-										接收(${canAcceptNature?'500✓':'需500'})
+									<button class="submit-btn grade-s" onclick="acceptJournalPaper(${i},'nature')" ${!canAcceptNature?'disabled':''} title="需要500分+20金OA费">
+										接收正刊<small>${canAcceptNature?'OA 20金':'需500'}</small>
 									</button>
-									<button class="submit-btn grade-s-sub" onclick="acceptJournalPaper(${i},'nature-sub')" ${!canAcceptNatureSub?'disabled':''} title="转投子刊，需250分+10金OA费" style="background:linear-gradient(135deg,#3b82f6,#2563eb);color:white;${canAcceptNatureSub?'':'opacity:0.5;'}">
-										转子刊(${canAcceptNatureSub?'250✓':'需250'})
+									<button class="submit-btn grade-s-sub" onclick="acceptJournalPaper(${i},'nature-sub')" ${!canAcceptNatureSub?'disabled':''} title="转投子刊，需250分+10金OA费">
+										转投子刊<small>${canAcceptNatureSub?'OA 10金':'需250'}</small>
 									</button>`;
 							} else {
 								// 子刊修改中：只能接收子刊(250分+10金)
 								actionButtons = `
-									<button class="submit-btn grade-s-sub" onclick="acceptJournalPaper(${i},'nature-sub')" ${!canAcceptNatureSub?'disabled':''} title="需要250分+10金OA费" style="background:linear-gradient(135deg,#22c55e,#16a34a);color:white;${canAcceptNatureSub?'':'opacity:0.5;'}">
-										接收(${canAcceptNatureSub?'250✓':'需250'})
+									<button class="submit-btn grade-s-sub" onclick="acceptJournalPaper(${i},'nature-sub')" ${!canAcceptNatureSub?'disabled':''} title="需要250分+10金OA费">
+										接收子刊<small>${canAcceptNatureSub?'OA 10金':'需250'}</small>
 									</button>`;
 							}
 						} else {
 							// 未送审：显示送审按钮
 							actionButtons = `
-								<button class="submit-btn grade-s" onclick="submitToJournal(${i},'nature')" ${!canSubmit || !canSubmitNature?'disabled':''} title="送审Nature需150分" style="background:linear-gradient(135deg,#a78bfa,#7c3aed);color:white;${canSubmitNature?'':'opacity:0.5;'}">
-									送审N(${canSubmitNature?'150✓':'需150'})
+								<button class="submit-btn grade-s" onclick="submitToJournal(${i},'nature')" ${!canSubmit || !canSubmitNature?'disabled':''} title="送审Nature需150分">
+									送审正刊<small>${canSubmitNature?'150✓':'需150'}</small>
 								</button>
-								<button class="submit-btn grade-s-sub" onclick="submitToJournal(${i},'nature-sub')" ${!canSubmit || !canSubmitNatureSub?'disabled':''} title="送审子刊需100分" style="background:linear-gradient(135deg,#93c5fd,#3b82f6);color:white;${canSubmitNatureSub?'':'opacity:0.5;'}">
-									送审子(${canSubmitNatureSub?'100✓':'需100'})
+								<button class="submit-btn grade-s-sub" onclick="submitToJournal(${i},'nature-sub')" ${!canSubmit || !canSubmitNatureSub?'disabled':''} title="送审子刊需100分">
+									送审子刊<small>${canSubmitNatureSub?'100✓':'需100'}</small>
 								</button>`;
 						}
 
@@ -444,23 +446,23 @@
 									<span class="step-score">${paper.writeScore}</span>
 								</span>
 								<span class="step-arrow ${jWriteCompleted ? 'active' : ''}">→</span>
-								<span class="step-label ${jAllCompleted ? 'ready' : ''}" style="${jAllCompleted ? 'background:linear-gradient(135deg,#c4b5fd,#a78bfa);color:white;border:none;' : ''}">
+								<span class="step-label ${jAllCompleted ? 'ready' : ''}">
 									<span class="step-name">总分</span>
-									<span class="step-score" style="${jAllCompleted ? 'color:white;' : ''}">${total}</span>
+									<span class="step-score">${total}</span>
 								</span>
 							</div>`;
 
-						html += `<div class="paper-slot active upgraded-slot" style="background:linear-gradient(135deg,#f3e8ff,#ede9fe);border:2px solid #c4b5fd;border-left:4px solid #a78bfa;">
+						html += `<div class="paper-slot active upgraded-slot">
 							<div class="slot-header">
-								<span class="slot-title" style="color:#6d28d9;"><i class="fas fa-crown"></i> 期刊槽</span>
+								<span class="slot-title" style="color:#6d28d9;"><i class="fas fa-crown"></i> 期刊槽${i + 1}</span>
 								${statusBadge}
 							</div>
 							<div class="paper-title">${paper.title}</div>
 							${journalProgressFlowHtml}
 							<div class="paper-actions-compact">
 								${actionButtons}
-								<button class="submit-btn abandon" onclick="abandonPaper(${i})" title="放弃论文">
-									<i class="fas fa-trash"></i>
+								<button class="submit-btn abandon" onclick="abandonPaper(${i})" aria-label="放弃论文" title="放弃论文">
+									<svg aria-hidden="true" class="control-icon"><use href="#icon-discard"/></svg>
 								</button>
 							</div>
 						</div>`;
@@ -468,8 +470,8 @@
 						// ★★★ 普通槽位：添加升级按钮 ★★★
 						let upgradeBtn = '';
 						if (canUpgrade && !paper.reviewing) {
-							upgradeBtn = `<button class="submit-btn" onclick="upgradeSlot(${i})" style="background:linear-gradient(135deg,#f39c12,#e67e22);font-size:0.7rem;" title="升级后可投期刊">
-								<i class="fas fa-arrow-up"></i>
+							upgradeBtn = `<button class="submit-btn upgrade-icon" onclick="upgradeSlot(${i})" title="升级后可投期刊">
+								↑
 							</button>`;
 						}
 
@@ -478,8 +480,8 @@
 						const expCompleted = paper.expScore > 0;
 						const writeCompleted = paper.writeScore > 0;
 						const allCompleted = ideaCompleted && expCompleted && writeCompleted;
-						// 投稿状态时不闪烁
-						const showReadyPulse = allCompleted && !paper.reviewing;
+						// 已送审的论文沿用完成状态色。
+						const readyForSubmission = allCompleted && !paper.reviewing;
 
 						const progressFlowHtml = `
 							<div class="paper-progress-flow">
@@ -498,7 +500,7 @@
 									<span class="step-score">${paper.writeScore}</span>
 								</span>
 								<span class="step-arrow ${writeCompleted ? 'active' : ''}">→</span>
-								<span class="step-label ${showReadyPulse ? 'ready' : (allCompleted ? 'completed' : '')}">
+								<span class="step-label ${readyForSubmission ? 'ready' : (allCompleted ? 'completed' : '')}">
 									<span class="step-name">总分</span>
 									<span class="step-score">${simpleTotal}</span>
 								</span>
@@ -521,8 +523,8 @@
 									投C会
 								</button>
 								${upgradeBtn}
-								<button class="submit-btn abandon" onclick="abandonPaper(${i})" ${paper.reviewing?'disabled':''}>
-									<i class="fas fa-trash"></i>
+								<button class="submit-btn abandon" aria-label="放弃论文" title="放弃论文" onclick="abandonPaper(${i})" ${paper.reviewing?'disabled':''}>
+									<svg aria-hidden="true" class="control-icon"><use href="#icon-discard"/></svg>
 								</button>
 							</div>
 						</div>`;
@@ -1315,12 +1317,12 @@
 				if (gameState.ideaClickCount % 5 === 0) {
 					gameState.buffs.temporary.push({ 
 						type: 'idea_exhaustion', 
-						name: '灵感枯竭：下次想idea总分÷2', 
+						name: '灵感枯竭：下次想idea首次生成分÷2',
 						value: 0.5, 
 						multiply: true, 
 						permanent: false 
 					});
-					addLog('⚠️ 疲劳累积', '灵感枯竭', '连续想idea5次，下次想idea总分除以2');
+					addLog('⚠️ 疲劳累积', '灵感枯竭', '想idea累计满5次，下次想idea首次生成分÷2');
 				}
 				
 				// 消耗临时buff
@@ -1510,12 +1512,12 @@
 				if (gameState.expClickCount % 5 === 0) {
 					gameState.buffs.temporary.push({ 
 						type: 'exp_overheat', 
-						name: '主机发烫：下次做实验总分÷2', 
+						name: '主机发烫：下次做实验首次生成分÷2',
 						value: 0.5, 
 						multiply: true, 
 						permanent: false 
 					});
-					addLog('⚠️ 疲劳累积', '主机发烫', '连续做实验5次，下次做实验总分除以2');
+					addLog('⚠️ 疲劳累积', '主机发烫', '做实验累计满5次，下次做实验首次生成分÷2');
 				}
 				
 				consumeTempBuff('exp_times');
@@ -1704,12 +1706,12 @@
 				if (gameState.writeClickCount % 5 === 0) {
 					gameState.buffs.temporary.push({ 
 						type: 'write_block', 
-						name: '无从下笔：下次写论文总分÷2', 
+						name: '无从下笔：下次写论文首次生成分÷2',
 						value: 0.5, 
 						multiply: true, 
 						permanent: false 
 					});
-					addLog('⚠️ 疲劳累积', '无从下笔', '连续写论文5次，下次写论文总分除以2');
+					addLog('⚠️ 疲劳累积', '无从下笔', '写论文累计满5次，下次写论文首次生成分÷2');
 				}
 				
 				consumeTempBuff('write_times');
@@ -2110,13 +2112,13 @@
 					addLog('开会事件', '茶歇+晚宴', 'SAN值+1，社交能力+1');
 					return changeStats({ san: 1, social: 1 });
 				}},
-				{ text: '🔬 同行交流（下次实验+2次）', fn: () => {
+				{ text: '🔬 同行交流（下次实验+3次）', fn: () => {
 					gameState.buffs.temporary.push({ type: 'exp_times', name: '下次做实验多做3次', value: 3, permanent: false });
 					addLog('开会事件', '同行交流', '临时buff-下次做实验多做3次');
 					updateBuffs();
 					return true;
 				}},
-				{ text: '💡 广泛交流（下次想idea+2次）', fn: () => {
+				{ text: '💡 广泛交流（下次想idea+3次）', fn: () => {
 					gameState.buffs.temporary.push({ type: 'idea_times', name: '下次想idea多想3次', value: 3, permanent: false });
 					addLog('开会事件', '广泛交流', '临时buff-下次想idea多想3次');
 					updateBuffs();
@@ -2216,7 +2218,7 @@
 				// 和聪慧的异性学者交流
 				if (!gameState.metSmart && !gameState.permanentlyBlockedSmartLover && !gameState.hasLover) {
 					advancedOptions.push({
-						text: '🧠 和聪慧的异性学者交流【社交≥6】（SAN+1，社交+1，下次想idea+1次）',
+						text: '🧠 和聪慧的异性学者交流【社交≥6】（SAN+1，社交+1，下次想idea+2次）',
 						fn: () => { 
 							gameState.buffs.temporary.push({ type: 'idea_times', name: '下次想idea多想2次', value: 2, permanent: false });
 							gameState.metSmart = true;

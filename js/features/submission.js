@@ -1,4 +1,11 @@
-﻿		// ==================== 论文投稿与审稿 ====================
+		// ==================== 论文投稿与审稿 ====================
+		const CONFERENCE_REVIEW_MONTHS = 4;
+
+		function reviewResultDate(months) {
+			const offset = gameState.month - 1 + months;
+			const year = gameState.year + Math.floor(offset / 12);
+			return `第${year}年${offset % 12 + 1}月`;
+		}
 		function submitPaper(slot, grade) {
 			const paper = gameState.papers[slot];
 			if (!paper || paper.reviewing) return;
@@ -9,7 +16,7 @@
 			const location = getConferenceLocation(gameState.month, grade);
 
 			paper.reviewing = true;
-			paper.reviewMonths = 4;
+			paper.reviewMonths = CONFERENCE_REVIEW_MONTHS;
 			paper.submittedGrade = grade;
 			paper.submittedScore = paper.ideaScore + paper.expScore + paper.writeScore;
 			paper.submittedMonth = gameState.month;
@@ -34,7 +41,7 @@
             }
 
             // ★★★ 修改日志，显示会议名称 ★★★
-            addLog('投稿', `将"${paper.title.substring(0, 15)}..."投至${confInfo.name} ${confInfo.year}（${grade}类）`, `总分${paper.submittedScore}，进入4个月审稿期`);
+            addLog('投稿', `将"${paper.title.substring(0, 15)}..."投至${confInfo.name} ${confInfo.year}（${grade}类）`, `总分${paper.submittedScore}，预计${reviewResultDate(paper.reviewMonths)}出结果`);
             renderPaperSlots();
         }
 
@@ -220,13 +227,13 @@
 			if (gameState.consecutiveAccepts >= 3) {
 				gameState.buffs.temporary.push({ 
 					type: 'slack_debuff', 
-					name: '松懈：下月所有操作总分÷2', 
+					name: '松懈：本月论文行动首次生成分÷2',
 					value: 0.5, 
 					multiply: true, 
 					permanent: false,
 					expiresOnRest: true
 				});
-				addLog('⚠️ 志得意满', '连续中稿3篇', '获得松懈debuff，下月想idea/做实验/写论文总分÷2（休息一个月可消除）');
+				addLog('⚠️ 志得意满', '连续中稿3篇', '本月想idea、做实验、写论文的首次生成分÷2，换月解除');
 				gameState.consecutiveAccepts = 0;
 			}
 
@@ -330,27 +337,27 @@
 
 		// ==================== 显示所有会议信息 ====================
 		function showAllConferencesInfo() {
-			let html = '<div style="max-height:60vh;overflow-y:auto;">';
+			let html = '<div class="conference-scroll" role="region" tabindex="0" aria-label="会议统计，可左右滚动">';
 			
 			html += `
-			<table style="width:100%;border-collapse:collapse;font-size:0.75rem;">
+			<table class="conference-table">
 				<thead>
 					<tr style="background:var(--light-bg);">
-						<th style="padding:6px;text-align:left;border-bottom:2px solid var(--border-color);">月份</th>
-						<th style="padding:6px;text-align:left;border-bottom:2px solid var(--border-color);">等级</th>
-						<th style="padding:6px;text-align:left;border-bottom:2px solid var(--border-color);">会议名称</th>
-						<th style="padding:6px;text-align:center;border-bottom:2px solid var(--border-color);">性格</th>
-						<th style="padding:6px;text-align:center;border-bottom:2px solid var(--border-color);">投稿数</th>
-						<th style="padding:6px;text-align:center;border-bottom:2px solid var(--border-color);">中稿率</th>
-						<th style="padding:6px;text-align:center;border-bottom:2px solid var(--border-color);">中稿均分</th>
-						<th style="padding:6px;text-align:center;border-bottom:2px solid var(--border-color);">影响因子</th>
+						<th>月份</th>
+						<th>等级</th>
+						<th>会议名称</th>
+						<th>性格</th>
+						<th>投稿数</th>
+						<th>中稿率</th>
+						<th>中稿均分</th>
+						<th>影响因子</th>
 					</tr>
 				</thead>
 				<tbody>
 			`;
 			
 			const grades = ['A', 'B', 'C'];
-			const gradeColors = { A: '#e17055', B: '#fdcb6e', C: '#00b894' };
+			const gradeColors = { A: '#a73f1c', B: '#926116', C: '#087657' };
 			
 			function gameMonthToRealMonth(gameMonth) {
 				return ((gameMonth - 1 + 8) % 12) + 1;
@@ -387,13 +394,13 @@
 						? impactFactor.toFixed(2) 
 						: '-';
 					
-					const rowBg = month % 2 === 0 ? 'var(--light-bg)' : 'transparent';
+					const rowBg = month % 2 === 0 ? 'var(--light-bg)' : 'white';
 					const isCurrentMonth = gameState.month === month;
-					const highlightStyle = isCurrentMonth ? 'border-left:3px solid var(--primary-color);' : '';
+					const highlightStyle = isCurrentMonth ? 'current-month' : '';
 					
 					const showMonth = gradeIdx === 0;
 					const monthCell = showMonth 
-						? `<td style="padding:5px 6px;border-bottom:1px solid var(--border-color);vertical-align:middle;" rowspan="3">
+						? `<td rowspan="3">
 							<div style="font-weight:600;${isCurrentMonth ? 'color:var(--primary-color);' : ''}">
 								${isCurrentMonth ? '📍 ' : ''}第${month}月
 							</div>
@@ -402,17 +409,17 @@
 						: '';
 					
 					html += `
-					<tr style="background:${rowBg};${highlightStyle}">
+					<tr class="${highlightStyle}" style="background:${rowBg};">
 						${monthCell}
-						<td style="padding:5px 6px;border-bottom:1px solid var(--border-color);">
+						<td>
 							<span style="padding:2px 6px;background:${gradeColors[grade]}22;color:${gradeColors[grade]};border-radius:4px;font-weight:600;">${grade}</span>
 						</td>
-						<td style="padding:5px 6px;border-bottom:1px solid var(--border-color);font-weight:500;">${confInfo.name}</td>
-						<td style="padding:5px 6px;border-bottom:1px solid var(--border-color);text-align:center;font-size:0.7rem;">${personalityDesc}</td>
-						<td style="padding:5px 6px;border-bottom:1px solid var(--border-color);text-align:center;">${submissions}</td>
-						<td style="padding:5px 6px;border-bottom:1px solid var(--border-color);text-align:center;">${acceptRate}</td>
-						<td style="padding:5px 6px;border-bottom:1px solid var(--border-color);text-align:center;">${avgAcceptedScore}</td>
-						<td style="padding:5px 6px;border-bottom:1px solid var(--border-color);text-align:center;">${ifValue}</td>
+						<td class="conference-code">${confInfo.name}</td>
+						<td class="conference-traits">${personalityDesc}</td>
+						<td>${submissions}</td>
+						<td>${acceptRate}</td>
+						<td>${avgAcceptedScore}</td>
+						<td>${ifValue}</td>
 					</tr>
 					`;
 				}
@@ -424,7 +431,7 @@
 			<div style="margin-top:12px;padding:10px;background:var(--light-bg);border-radius:8px;font-size:0.75rem;color:var(--text-secondary);">
 				<div style="margin-bottom:6px;"><strong>📖 说明：</strong></div>
 				<div>• <strong>性格标签</strong>：🔥严格/😊宽松 | 🎲多抽奖/📊少抽奖 | 🍀BL友好/💀BL严苛 | 🌪️玄学/📏稳定</div>
-				<div>• <strong>影响因子</strong>：根据中稿量和均分计算的影响力</div>
+				<div>• <strong>影响因子</strong>：根据投稿量和中稿均分计算的影响力</div>
 				<div>• <strong>玩家驱动</strong>：投稿行为会影响会议的录取率和性格</div>
 				<div style="margin-top:6px;color:var(--warning-color);">
 					<i class="fas fa-info-circle"></i> 投稿数≥10时才显示详细统计数据
@@ -894,17 +901,7 @@
 				return;
 			}
 
-			const sanCost = gameState.isReversed && gameState.character === 'normal'
-				? (gameState.reversedAwakened ? 9 : 6)
-				: 3;
-
-			// ★★★ 计算当前A会数量和总引用，确定实习收入 ★★★
-			const aPaperCount = (gameState.publishedPapers || []).filter(p => p.grade === 'A').length;
-			const totalCitations = gameState.totalCitations || 0;
-			const bonusFromA = aPaperCount * 0.5;
-			const bonusFromCitations = Math.floor(totalCitations / 500) * 0.5;
-			const baseIncome = 1;
-			const totalIncome = Math.min(baseIncome + bonusFromA + bonusFromCitations, 6);
+			const { income: totalIncome, sanCost } = getInternshipBenefits();
 
 			// 显示拒绝次数警告
 			const rejectCount = gameState.rejectedInternshipCount || 0;
@@ -916,7 +913,7 @@
 			}
 
 			// ★★★ 收入说明 ★★★
-			const incomeExplain = `每月金钱 +${totalIncome}（基础1 + A会×0.5 + 每500引用×0.5，上限6）`;
+			const incomeExplain = `每月金钱 +${totalIncome}（基础1 + A会×0.5 + 每500引用×0.5，上限6${gameState.incomeDoubled ? '，再翻倍' : ''}）`;
 
 			showModal('🏢 实习邀请',
 				`<div style="text-align:center;margin-bottom:15px;">
@@ -938,7 +935,7 @@
 						</div>
 						<div style="display:flex;align-items:center;gap:8px;">
 							<span style="color:var(--danger-color);">✗</span>
-							<span>每月SAN -${sanCost}（工作压力）${sanCost !== 3 ? '（怠惰效果）' : ''}</span>
+							<span>每月SAN -${sanCost}（工作压力）</span>
 						</div>
 					</div>
 				</div>
@@ -969,7 +966,7 @@
 							multiply: true,
 							permanent: true
 						});
-						addLog('实习邀请', '接受了AI Lab的远程实习', `永久buff-做实验分数×1.25，每月金钱+${totalIncome}（实时计算），每月SAN-2`);
+						addLog('实习邀请', '接受了AI Lab的远程实习', `永久buff-做实验分数×1.25，每月金钱+${totalIncome}（实时计算），每月SAN-${sanCost}`);
 						closeModal();
 						updateBuffs();
 						updateAllUI();

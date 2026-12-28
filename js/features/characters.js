@@ -1,60 +1,12 @@
         // ==================== 模式切换 ====================
 		function switchMode(reversed) {
 			isReversedMode = reversed;
-			isTrueNormalMode = false;  // ★★★ 切换模式时重置真·大多数状态 ★★★
-
-            const normalBtn = document.getElementById('normal-mode-btn');
-            const reversedBtn = document.getElementById('reversed-mode-btn');
-            const modeDesc = document.getElementById('mode-description');
-            const gameIntro = document.getElementById('game-intro');
-            const selectionTitle = document.getElementById('selection-title');
-
-            // ★★★ 修复：添加null检查 ★★★
-            if (normalBtn) normalBtn.classList.toggle('active', !reversed);
-            if (reversedBtn) {
-                reversedBtn.classList.toggle('active', reversed);
-            }
-
-            // ★★★ 移除：不再切换主题，统一使用正位主题 ★★★
-            // document.body.classList.toggle('reversed-theme', reversed);
-            document.querySelectorAll('.character-card').forEach(card => card.classList.remove('selected'));
-
-            if (reversed) {
-                if (modeDesc) modeDesc.innerHTML = '💀 逆位模式，循规蹈矩？不免太过无趣！';
-                if (selectionTitle) selectionTitle.innerHTML = '<i class="fas fa-moon"></i> 选择你的逆位角色';
-                if (gameIntro) gameIntro.innerHTML = `
-                    <p>🌑 <strong>逆位模式已开启！</strong>每个角色都有独特的逆位效果，规则将被颠覆。</p>
-                    <p>🎯 <strong>游戏目标</strong>：毕业所需科研分由导师决定（入学时选择），硕士3年，博士5年</p>
-                    <p>📝 <strong>论文科研分</strong>：C=1分，B=2分，A=4分，子刊=10分，Nature=25分</p>
-                    <p>📈 <strong>论文槽升级</strong>：发表A类论文后，槽位可升级为期刊槽（可投Nature系列）</p>
-                    <p>💡 <strong>游戏提示</strong>：先专注自己的论文，再完成关系网的任务。属性≥6可解锁更多选项</p>
-                    <p>💀 <strong>挑战自我</strong>：逆位角色的转博觉醒效果完全不同，属性变化规则可能被颠覆！</p>
-                `;
-            } else {
-                if (modeDesc) modeDesc.innerHTML = '📚 经典模式，体验标准的研究生生涯';
-                if (selectionTitle) selectionTitle.innerHTML = '<i class="fas fa-users"></i> 选择你的角色';
-                if (gameIntro) gameIntro.innerHTML = `
-                    <p>📚 <strong>欢迎来到研究生模拟器！</strong>体验研究生生涯，平衡科研、生活和人际关系，努力发表论文，最终顺利毕业。</p>
-                    <p>🎯 <strong>游戏目标</strong>：毕业所需科研分由导师决定（入学时选择），硕士3年，博士5年</p>
-                    <p>📝 <strong>论文科研分</strong>：C=1分，B=2分，A=4分，子刊=10分，Nature=25分</p>
-                    <p>📈 <strong>论文槽升级</strong>：发表A类论文后，槽位可升级为期刊槽（可投Nature系列）</p>
-                    <p>💡 <strong>游戏提示</strong>：先专注自己的论文，再完成关系网的任务。属性≥6可解锁更多选项</p>
-                    <p>⚠️ <strong>注意</strong>：保持SAN值、导师好感度和金钱为正数，否则将触发不良结局！</p>
-                `;
-            }
-            
-            selectedCharacter = null;
-            document.getElementById('start-btn').disabled = true;
-			// ★★★ 修改：统计已合并，不再需要切换显示 ★★★
-			// const normalSection = document.getElementById('normal-stats-section');
-			// const reversedSection = document.getElementById('reversed-stats-section');
-			// if (normalSection && reversedSection) {
-			// 	normalSection.style.display = reversed ? 'none' : 'block';
-			// 	reversedSection.style.display = reversed ? 'block' : 'none';
-			// }
-
-            renderCharacterGrid();
-        }
+			isTrueNormalMode = false;
+			selectedCharacter = null;
+			document.getElementById('normal-mode-btn')?.classList.toggle('active', !reversed);
+			document.getElementById('reversed-mode-btn')?.classList.toggle('active', reversed);
+			renderCharacterGrid();
+		}
 
 		function init() {
 			// 初始化折叠状态
@@ -65,7 +17,6 @@
 			}
 
 			renderCharacterGrid();
-			document.getElementById('start-btn').addEventListener('click', startGame);
 
 			initStats();
 
@@ -138,44 +89,24 @@
 		// ==================== 3. 修改renderCharacterGrid添加折叠功能 ====================
 		// 点击解锁栏符文，选中角色并更新预览
 		function selectCharacterFromRune(charId, isReversedSide) {
-			// ★★★ 修复：点击大多数角色正位符文时，关闭真大多数模式（只更新状态，不重渲染）★★★
-			if (charId === 'normal' && !isReversedSide && isTrueNormalMode) {
-				isTrueNormalMode = false;
-				// 只更新中心核心按钮状态，不调用renderCharacterGrid()
-				const centerCore = document.querySelector('.center-core');
-				if (centerCore) {
-					centerCore.classList.remove('active');
-				}
-			}
-
-			// 如果需要切换模式
-			if (isReversedSide !== isReversedMode) {
-				switchMode(isReversedSide);
-				setTimeout(() => {
-					selectCharacter(charId);
-					updateCharacterPreview(charId, isReversedSide);
-					updateRuneSelection(charId, isReversedSide);
-				}, 100);
-			} else {
-				selectCharacter(charId);
-				updateCharacterPreview(charId, isReversedSide);
-				updateRuneSelection(charId, isReversedSide);
-			}
+			if (isReversedSide !== isReversedMode) switchMode(isReversedSide);
+			selectCharacter(charId);
 		}
 
-		// 更新符文选中状态
 		function updateRuneSelection(charId, isReversedSide) {
+			const center = document.querySelector('.center-core-overlay');
+			center?.setAttribute('aria-pressed', String(isTrueNormalMode));
+			center?.querySelector('.center-core')?.classList.toggle('active', isTrueNormalMode);
 			document.querySelectorAll('.constellation-rune').forEach(rune => {
-				rune.classList.remove('selected');
+				const selected = !isTrueNormalMode && rune.dataset.char === charId &&
+					rune.dataset.reversed === String(isReversedSide);
+				rune.classList.toggle('selected', selected);
+				rune.setAttribute('aria-pressed', String(selected));
 			});
-			const targetRune = document.querySelector(`.constellation-rune[data-char="${charId}"][data-reversed="${isReversedSide}"]`);
-			if (targetRune) {
-				targetRune.classList.add('selected');
-			}
 		}
 
 		// 更新右侧角色预览面板
-		function updateCharacterPreview(charId, isReversedSide, isLocked = false) {
+		function updateCharacterPreview(charId, isReversedSide, isLocked = false, animate = true) {
 			const previewContainer = document.getElementById('selected-char-preview');
 			if (!previewContainer) return;
 
@@ -248,18 +179,11 @@
 			const hasGlobalRecord = globalRecord.history.maxScore > 0;
 
 			// 难度显示
-			let starsHtml, badgeHtml, rateText, totalGames;
-			if (statsCharId === 'true-normal') {
-				starsHtml = renderDifficultyStars(12);
-				badgeHtml = '<span class="difficulty-badge legendary">传说</span>';
-				rateText = diffData.rate !== null ? `${(diffData.rate * 100).toFixed(1)}%` : '?';
-				totalGames = diffData.total || 0;
-			} else {
-				starsHtml = renderDifficultyStars(diffData.stars);
-				badgeHtml = getDifficultyBadge(diffData.stars);
-				rateText = diffData.rate !== null ? `${(diffData.rate * 100).toFixed(1)}%` : '?';
-				totalGames = diffData.total || 0;
-			}
+			const stars = isTrueNormalAvailable ? 12 : diffData.stars;
+			const starsHtml = renderDifficultyStars(stars);
+			const badgeHtml = stars == null ? '' : getDifficultyBadge(stars);
+			const rateText = diffData.rate != null ? `${(diffData.rate * 100).toFixed(1)}%` : '—';
+			const totalGames = diffData.total || 0;
 
 			const modeTag = isReversedSide
 				? '<span class="mode-tag reversed">🌑 逆位</span>'
@@ -268,9 +192,6 @@
 			const bonusClass = isReversedSide ? 'reversed-bonus' : 'normal-bonus';
 			const awakenClass = isReversedSide ? 'reversed-awaken' : 'normal-awaken';
 
-			const difficultyNote = (statsCharId === 'true-normal')
-				? '<div style="font-size:0.55rem;color:#9b59b6;margin-top:2px;">⚠️ 固定最高难度</div>'
-				: '';
 
 			// 判断卡牌类型，添加对应的class
 			let cardClass = 'preview-card';
@@ -288,11 +209,11 @@
 			let hiddenAwakenHtml = '';
 			if (!isReversedSide && !isTrueNormalAvailable && char.hiddenAwakenName) {
 				hiddenAwakenHtml = `
-					<div style="margin-top:8px;padding:6px 8px;background:linear-gradient(135deg,rgba(253,203,110,0.15),rgba(243,156,18,0.15));border-radius:6px;border:1px dashed rgba(243,156,18,0.4);text-align:left;">
-						<div style="font-size:0.65rem;color:#d68910;font-weight:600;margin-bottom:2px;">
-							<span style="margin-right:3px;">⚙️</span>隐藏觉醒: ${char.hiddenAwakenIcon} ${char.hiddenAwakenName}
+					<div class="hidden-awaken">
+						<div class="awaken-title">
+							<span>⚙️ 隐藏觉醒:</span><span>${char.hiddenAwakenIcon} ${char.hiddenAwakenName}</span>
 						</div>
-						<div style="font-size:0.6rem;color:var(--text-secondary);text-align:left;">${char.hiddenAwakenDesc}</div>
+						<div class="awaken-desc">${char.hiddenAwakenDesc}</div>
 					</div>
 				`;
 			}
@@ -324,9 +245,9 @@
 				<div class="card-flip-container">
 					<!-- 粒子容器 -->
 					<div class="card-particles-container" id="card-particles"></div>
-					<div class="card-flip-inner flipping">
+					<div class="card-flip-inner${animate ? ' flipping' : ''}">
 						<!-- 卡牌背面 -->
-						<div class="${backClass}" style="position:absolute;top:0;left:0;width:100%;">
+						<div class="${backClass}" aria-hidden="true">
 							<div class="card-back-pattern"></div>
 							<div class="card-back-stars">
 								<div class="card-back-star"></div>
@@ -347,7 +268,7 @@
 							<div class="card-back-shine"></div>
 						</div>
 						<!-- 卡牌正面 -->
-						<div class="${cardClass}" style="max-width:280px;">
+						<div class="${cardClass}">
 							<!-- 1. 角落装饰 -->
 							<div class="corner-decoration top-left"></div>
 							<div class="corner-decoration top-right"></div>
@@ -361,10 +282,8 @@
 									<span class="preview-name">${displayName}</span>
 									${modeTag}
 								</div>
-							</div>
-
-							<!-- 描述 -->
 							<div class="preview-desc">${displayDesc}</div>
+						</div>
 
 							<!-- 加成 -->
 							<div class="preview-bonus ${bonusClass}">${displayBonus}</div>
@@ -382,66 +301,66 @@
 							${hiddenAwakenHtml}
 
 							<!-- 记录统计 -->
-							<div class="meta-records" style="margin-top:10px;padding:8px;border-radius:8px;">
-								<table style="width:100%;border-collapse:collapse;font-size:0.65rem;">
+						<div class="meta-records">
+							<table>
 									<thead>
 										<tr>
-											<th style="text-align:left;padding:2px 4px;font-weight:700;"></th>
-											<th style="text-align:center;padding:2px 4px;font-weight:700;">科研分</th>
-											<th style="text-align:center;padding:2px 4px;font-weight:700;">引用</th>
-											<th style="text-align:center;padding:2px 4px;font-weight:700;">成就</th>
-											<th style="text-align:center;padding:2px 4px;font-weight:700;">难度</th>
+											<th></th>
+											<th>科研分</th>
+											<th>引用</th>
+											<th>成就</th>
+											<th>难度</th>
 										</tr>
 									</thead>
 									<tbody>
 										<tr>
-											<td style="padding:3px 4px;font-weight:600;">我的最佳</td>
-											<td style="text-align:center;padding:3px 4px;">${hasLocalRecord ? localRecord.maxScore : '-'}</td>
-											<td style="text-align:center;padding:3px 4px;">${hasLocalRecord ? localRecord.maxCitations : '-'}</td>
-											<td style="text-align:center;padding:3px 4px;">${hasLocalRecord ? localRecord.maxAchievements : '-'}</td>
-											<td style="text-align:center;padding:3px 4px;">${hasLocalRecord && localRecord.maxDifficulty ? localRecord.maxDifficulty : '-'}</td>
+											<td>我的最佳</td>
+											<td>${hasLocalRecord ? localRecord.maxScore : '-'}</td>
+											<td>${hasLocalRecord ? localRecord.maxCitations : '-'}</td>
+											<td>${hasLocalRecord ? localRecord.maxAchievements : '-'}</td>
+											<td>${hasLocalRecord && localRecord.maxDifficulty ? localRecord.maxDifficulty : '-'}</td>
 										</tr>
 										<tr>
-											<td style="padding:3px 4px;font-weight:600;">今日全球</td>
-											<td style="text-align:center;padding:3px 4px;">${globalRecord.today.maxScore > 0 ? globalRecord.today.maxScore : '-'}</td>
-											<td style="text-align:center;padding:3px 4px;">${globalRecord.today.maxCitations > 0 ? globalRecord.today.maxCitations : '-'}</td>
-											<td style="text-align:center;padding:3px 4px;">${globalRecord.today.maxAchievements > 0 ? globalRecord.today.maxAchievements : '-'}</td>
-											<td style="text-align:center;padding:3px 4px;">${globalRecord.today.maxDifficulty > 0 ? globalRecord.today.maxDifficulty : '-'}</td>
+											<td>今日全球</td>
+											<td>${globalRecord.today.maxScore > 0 ? globalRecord.today.maxScore : '-'}</td>
+											<td>${globalRecord.today.maxCitations > 0 ? globalRecord.today.maxCitations : '-'}</td>
+											<td>${globalRecord.today.maxAchievements > 0 ? globalRecord.today.maxAchievements : '-'}</td>
+											<td>${globalRecord.today.maxDifficulty > 0 ? globalRecord.today.maxDifficulty : '-'}</td>
 										</tr>
 										<tr>
-											<td style="padding:3px 4px;font-weight:600;">历史全球</td>
-											<td style="text-align:center;padding:3px 4px;">${hasGlobalRecord ? globalRecord.history.maxScore : '-'}</td>
-											<td style="text-align:center;padding:3px 4px;">${hasGlobalRecord ? globalRecord.history.maxCitations : '-'}</td>
-											<td style="text-align:center;padding:3px 4px;">${hasGlobalRecord ? globalRecord.history.maxAchievements : '-'}</td>
-											<td style="text-align:center;padding:3px 4px;">${hasGlobalRecord && globalRecord.history.maxDifficulty ? globalRecord.history.maxDifficulty : '-'}</td>
+											<td>历史全球</td>
+											<td>${hasGlobalRecord ? globalRecord.history.maxScore : '-'}</td>
+											<td>${hasGlobalRecord ? globalRecord.history.maxCitations : '-'}</td>
+											<td>${hasGlobalRecord ? globalRecord.history.maxAchievements : '-'}</td>
+											<td>${hasGlobalRecord && globalRecord.history.maxDifficulty ? globalRecord.history.maxDifficulty : '-'}</td>
 										</tr>
 									</tbody>
 								</table>
 							</div>
 
 							<!-- 难度 -->
-							<div class="difficulty-container" style="margin-top:10px;">
-								<div>
-									<span class="difficulty-label">难度</span>
-									<div class="difficulty-stars">${starsHtml}</div>
-									${difficultyNote}
-								</div>
-								<div style="text-align:right;">
-									${badgeHtml}
-									<div class="difficulty-rate">
-										博士率:${rateText} (${totalGames}局)
-									</div>
-								</div>
+						<div class="difficulty-container">
+							<div class="difficulty-summary">
+								<span class="difficulty-label">${isTrueNormalAvailable ? '固定最高难度' : '难度'}</span>
+								${badgeHtml}
+								<div class="difficulty-stars">${starsHtml}</div>
 							</div>
+							<div class="difficulty-rate">
+								博士率 <b>${rateText}</b>
+								${totalGames > 0 ? `<small>共 ${totalGames} 局</small>` : ''}
+							</div>
+						</div>
 						</div>
 					</div>
 				</div>
 			`;
 
-			// ★★★ 延迟触发粒子效果（在背面展示阶段结束时） ★★★
-			setTimeout(() => {
-				createCardParticles(particleClass);
-			}, 300); // 0.3秒后（背面展示阶段结束时）触发粒子
+			if (animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+				const particles = previewContainer.querySelector('#card-particles');
+				setTimeout(() => {
+					if (particles.isConnected) createCardParticles(particleClass);
+				}, 300);
+			}
 		}
 
 		// ★★★ 生成卡牌粒子效果 ★★★
@@ -493,13 +412,14 @@
 		// 选中角色并滚动到卡片位置（保留用于兼容）
 		function selectAndScrollToCharacter(charId) {
 			selectCharacter(charId);
-			updateCharacterPreview(charId, isReversedMode);
-			updateRuneSelection(charId, isReversedMode);
 		}
 
 		function renderCharacterGrid() {
 			const grid = document.getElementById('character-grid');
 			if (!grid) return;  // ★★★ 修复：添加null检查 ★★★
+			document.querySelectorAll('#game-intro [data-intro]').forEach(paragraph => {
+				paragraph.hidden = paragraph.dataset.intro !== (isReversedMode ? 'reversed' : 'normal');
+			});
 
 			// ★★★ 迁移老玩家数据（首次加载时估算总局数）★★★
 			migrateGamesPlayedCount();
@@ -539,6 +459,9 @@
 
 		// 解锁进度栏 - 星盘风格
 		const progressContainer = document.getElementById('true-normal-progress');
+			const focusedButton = progressContainer
+				? Array.from(progressContainer.querySelectorAll('button')).indexOf(document.activeElement)
+				: -1;
 		if (progressContainer) {
 			const trueNormalUnlocked = isTrueNormalUnlocked();
 			const unlockProgress = getTrueNormalUnlockProgress();
@@ -599,22 +522,22 @@
 				const nameMap = isReversedSide ? reversedNameMap : normalNameMap;
 				const icon = icons[charId] || '❓';
 				const shortName = nameMap[charId] || charId;
-				const isSelected = selectedCharacter?.id === charId && isReversedMode === isReversedSide;
+				const isSelected = !isTrueNormalMode && selectedCharacter?.id === charId && isReversedMode === isReversedSide;
 				const rowClass = rowIndex < 2 ? 'top-row' : 'bottom-row';
 
 				// ★★★ 移除🔒图标，通关状态通过边框颜色区分（正位蓝/逆位红，由CSS处理）★★★
 				return `
-					<div class="constellation-rune gem-rune ${isUnlocked ? 'unlocked' : 'locked'} ${isReversedSide ? 'reversed-rune' : 'normal-rune'} ${rowClass} ${isSelected ? 'selected' : ''}"
-						 data-position="${position}"
+					<button type="button" class="constellation-rune gem-rune ${isUnlocked ? 'unlocked' : 'locked'} ${isReversedSide ? 'reversed-rune' : 'normal-rune'} ${rowClass} ${isSelected ? 'selected' : ''}"
+						 aria-label="${isReversedSide ? '逆位' : '正位'}${shortName}" aria-pressed="${isSelected}" data-position="${position}"
 						 data-char="${charId}"
 						 data-reversed="${isReversedSide}"
 						 onclick="event.stopPropagation(); selectCharacterFromRune('${charId}', ${isReversedSide})">
-						<div class="gem-glow"></div>
-						<div class="rune-circle">
+						<span class="gem-glow"></span>
+						<span class="rune-circle">
 							<span class="rune-icon">${icon}</span>
-						</div>
+						</span>
 						<span class="rune-label">${shortName}</span>
-					</div>
+					</button>
 				`;
 			};
 
@@ -650,13 +573,13 @@
 						${generateRune('teacher-child', true, 15, 3)}
 					</div>
 					<!-- 中心核心按钮 -->
-					<div class="center-core-overlay" onclick="toggleTrueNormalMode()">
-						<div class="center-core ${trueNormalUnlocked ? 'unlocked' : 'locked'} ${isTrueNormalMode ? 'active' : ''}">
-							<div class="center-glow"></div>
-							<div class="center-icon">${trueNormalUnlocked ? '<span class="gold-icon">👤</span>' : '🔒'}</div>
-							<div class="center-text">${trueNormalUnlocked ? '真·大多数' : totalUnlocked + '/12'}</div>
-						</div>
-					</div>
+					<button type="button" class="center-core-overlay" aria-label="真·大多数" aria-pressed="${isTrueNormalMode}" ${trueNormalUnlocked ? '' : 'disabled'} onclick="toggleTrueNormalMode()">
+						<span class="center-core ${trueNormalUnlocked ? 'unlocked' : 'locked'} ${isTrueNormalMode ? 'active' : ''}">
+							<span class="center-glow"></span>
+							<span class="center-icon">${trueNormalUnlocked ? '<span class="gold-icon">👤</span>' : '🔒'}</span>
+							<span class="center-text">${trueNormalUnlocked ? '真·大多数' : totalUnlocked + '/12'}</span>
+						</span>
+					</button>
 				</div>
 			`;
 
@@ -686,18 +609,18 @@
 						<div class="constellation-buttons">
 							<div class="button-row">
 								<button class="btn btn-primary start-btn-small" id="start-btn" disabled>
-									<i class="fas fa-play"></i> 我要入学
+									<svg class="control-icon" aria-hidden="true"><use href="#icon-play"/></svg> 我要入学
 								</button>
 								<button class="btn btn-warning start-btn-small" onclick="openLoadModalFromStart()">
-									<i class="fas fa-folder-open"></i> 读档
+									<svg class="control-icon" aria-hidden="true"><use href="#icon-folder-open"/></svg> 读档
 								</button>
 							</div>
 							<div class="button-row">
 								<button class="btn btn-secondary start-btn-small difficulty-btn" onclick="openDifficultyModal()">
-									难度调整 <span>0</span>
+									<svg class="control-icon" aria-hidden="true"><use href="#icon-settings"/></svg> 难度调整 <span>0</span>
 								</button>
 								<button class="btn start-btn-small special-mode-btn" onclick="openV2Preview()">
-									<i class="fas fa-external-link-alt"></i> 新版 v2.0
+									<svg class="control-icon" aria-hidden="true"><use href="#icon-external"/></svg> 新版 v2.0
 								</button>
 							</div>
 						</div>
@@ -709,7 +632,7 @@
 						<div class="preview-content" id="selected-char-preview">
 							<div class="preview-card-placeholder">
 								<div class="placeholder-icon">❓</div>
-								<div class="placeholder-text">请选择一个角色（点击"选择角色"栏的圆形角色按钮）</div>
+								<div class="placeholder-text">点选角色，查看能力和觉醒。</div>
 							</div>
 						</div>
 					</div>
@@ -927,10 +850,15 @@
 				});
 			});
 
-			// ★★★ 重新绑定开始按钮事件 ★★★
+			// 异步统计加载也会重绘星盘。保留选角、预览与键盘焦点，避免重复播放翻牌。
 			const startBtn = document.getElementById('start-btn');
 			if (startBtn) {
+				startBtn.disabled = !selectedCharacter;
 				startBtn.addEventListener('click', startGame);
+			}
+			if (selectedCharacter) updateCharacterPreview(selectedCharacter.id, isReversedMode, false, false);
+			if (focusedButton >= 0) {
+				progressContainer.querySelectorAll('button')[focusedButton]?.focus({ preventScroll: true });
 			}
 		}
 
@@ -994,67 +922,21 @@
 			renderCharacterGrid();
 		}
 
-		// 切换真·大多数模式 - 行为与其他角色一致，不刷新整个界面
 		function toggleTrueNormalMode() {
-			// ★★★ 检查是否已解锁 ★★★
-			if (!isTrueNormalUnlocked()) {
-				return; // 未解锁时不允许选择
-			}
-
-			// ★★★ 如果在逆位模式，先切换到正位模式 ★★★
-			if (isReversedMode) {
-				switchMode(false);
-				isTrueNormalMode = true;
-				setTimeout(() => {
-					// 更新中心核心按钮状态
-					const centerCore = document.querySelector('.center-core');
-					if (centerCore) {
-						centerCore.classList.add('active');
-					}
-					selectCharacter('normal');
-					updateCharacterPreview('normal', false);
-					// 取消所有外围符文的选中状态
-					document.querySelectorAll('.constellation-rune').forEach(rune => {
-						rune.classList.remove('selected');
-					});
-				}, 100);
-				return;
-			}
-
-			// ★★★ 修改：直接选中真大多数，不刷新界面 ★★★
-			isTrueNormalMode = true;
-
-			// 更新中心核心按钮状态
-			const centerCore = document.querySelector('.center-core');
-			if (centerCore) {
-				centerCore.classList.add('active');
-			}
-
-			// 选中并更新预览，取消外围符文的选中效果
-			selectCharacter('normal');
-			updateCharacterPreview('normal', false);
-			// 取消所有外围符文的选中状态（真大多数不选中外围符文）
-			document.querySelectorAll('.constellation-rune').forEach(rune => {
-				rune.classList.remove('selected');
-			});
+			if (!isTrueNormalUnlocked()) return;
+			if (isReversedMode) switchMode(false);
+			selectCharacter('normal', true);
 		}
 
-		function selectCharacter(id) {
+		function selectCharacter(id, trueNormal = false) {
 			selectedCharacter = characters.find(c => c.id === id);
-
-			// ★★★ 修复：如果在真·大多数模式下选择了其他角色，关闭真·大多数模式 ★★★
-			// ★★★ 只更新状态和中心按钮，不调用renderCharacterGrid()以避免预览面板闪烁 ★★★
-			if (isTrueNormalMode && id !== 'normal') {
-				isTrueNormalMode = false;
-				const centerCore = document.querySelector('.center-core');
-				if (centerCore) {
-					centerCore.classList.remove('active');
-				}
-			}
-
+			if (!selectedCharacter) return;
+			isTrueNormalMode = trueNormal && id === 'normal' && !isReversedMode && isTrueNormalUnlocked();
 			document.querySelectorAll('.character-card').forEach(card => {
 				card.classList.toggle('selected', card.dataset.id === id);
 			});
+			updateRuneSelection(id, isReversedMode);
+			updateCharacterPreview(id, isReversedMode);
 			document.getElementById('start-btn').disabled = false;
 		}
 
@@ -1145,6 +1027,8 @@
 			document.getElementById('start-screen').classList.add('hidden');
 			document.getElementById('game-screen').style.display = 'block';
 			document.getElementById('mobile-quick-bar').classList.add('game-active');
+			// 不把选角页的滚动位置带进新游戏。
+			window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
 
 			// ★★★ 停止开始页面粒子效果，启动游戏季节效果 ★★★
 			if (typeof SeasonEffects !== 'undefined') {

@@ -68,12 +68,46 @@
             return ''; // 默认无特殊主题
         }
 
+        let modalOpener = null;
+        function setGameBackgroundInert(value) {
+            for (const id of ['start-screen', 'game-screen', 'mobile-quick-bar']) {
+                document.getElementById(id).inert = value;
+            }
+        }
+
+        // 一次点击仍执行原选项，只将括号中的条件、消耗和结果分行。
+        function formatChoiceButton(button) {
+            if (button.childElementCount) return;
+            const label = button.textContent.trim();
+            const start = label.indexOf('（');
+            if (start <= 0 || !label.endsWith('）')) return;
+            const title = document.createElement('span');
+            const heading = label.slice(0, start);
+            const condition = heading.match(/【([^】]+)】$/);
+            title.textContent = condition ? heading.slice(0, condition.index) : heading;
+            const detail = document.createElement('small');
+            detail.className = 'choice-detail';
+            appendStatChanges(detail, (condition ? condition[1] + ' · ' : '') + label.slice(start + 1, -1));
+            button.setAttribute('aria-label', label);
+            title.append(detail);
+            button.replaceChildren(title);
+        }
+
         function showModal(title, content, buttons, options = {}) {
             const modalEl = document.getElementById('modal');
             const overlayEl = document.getElementById('modal-overlay');
+            if (!overlayEl.classList.contains('active')) {
+                modalOpener = document.activeElement;
+                setGameBackgroundInert(true);
+            }
 
             // 移除所有主题类
             modalEl.className = 'modal';
+            // 长选项用相同宽度，保留原来的按钮顺序及回调。
+            if (buttons.length > 1 && (buttons.length >= 4 || buttons.some(b => String(b.text).length > 12)) &&
+                !buttons.some(b => b.class?.includes('review-nav'))) {
+                modalEl.classList.add('choice-list');
+            }
 
             // 检测并应用主题
             const modalType = options.type || detectModalType(title);
@@ -93,8 +127,9 @@
             document.getElementById('modal-content').innerHTML = content;
             modalCallbacks = buttons.map(b => b.action);
             document.getElementById('modal-buttons').innerHTML = buttons.map((b, i) =>
-                `<button class="btn ${b.class}" onclick="modalCallbacks[${i}]()">${b.text}</button>`
+                `<button type="button" class="btn ${b.class || 'btn-info'}" ${b.disabled ? 'disabled' : ''} onclick="modalCallbacks[${i}]()">${b.text}</button>`
             ).join('');
+            overlayEl.inert = false;
             overlayEl.classList.add('active');
             // One vertical scroll owner per dialog; keep title and actions outside it.
             const contentEl = document.getElementById('modal-content');
@@ -106,8 +141,15 @@
             });
             const customFooter = contentEl.querySelector('[data-modal-footer]');
             if (customFooter) document.getElementById('modal-buttons').append(customFooter);
+            const footer = document.getElementById('modal-buttons');
+            if (modalEl.classList.contains('choice-list')) {
+                footer.querySelectorAll(':scope > button').forEach(formatChoiceButton);
+            }
+            footer.scrollTop = 0;
             contentEl.scrollTop = 0;
             modalEl.scrollTop = 0;
+            modalEl.setAttribute('aria-label', title || options.label || '游戏提示');
+            modalEl.focus({ preventScroll: true });
 
             // 触发庆祝特效
             if (typeof SeasonEffects !== 'undefined') {
@@ -122,7 +164,12 @@
         }
 
         function closeModal() {
-            document.getElementById('modal-overlay').classList.remove('active');
+            const overlay = document.getElementById('modal-overlay');
+            overlay.classList.remove('active');
+            overlay.inert = true;
+            if (!document.getElementById('career-summary-container')) setGameBackgroundInert(false);
+            if (modalOpener?.isConnected) modalOpener.focus({ preventScroll: true });
+            modalOpener = null;
             // ★★★ 修复：弹窗关闭后确保移动端操作栏正确显示 ★★★
             ensureMobileQuickBar();
         }
@@ -152,21 +199,17 @@
         });
 
         function showPaperSelectModal(action, papers, callback) {
+            // 只有一个可操作目标时，仍走原来的校验、订阅与扣费回调。
+            if (papers.length === 1) return callback(papers[0].index);
+
             let html = `<p style="font-size:0.9rem;">请选择要进行"${action}"的论文：</p><div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">`;
             papers.forEach(({ paper, index }) => {
                 const total = paper.ideaScore + paper.expScore + paper.writeScore;
-                html += `<div style="padding:12px;background:var(--light-bg);border-radius:10px;cursor:pointer;border:2px solid transparent;transition:all 0.3s;"
-                    onmouseover="this.style.borderColor='var(--primary-color)'"
-                    onmouseout="this.style.borderColor='transparent'"
-                    onclick="paperSelectCallback(${index})">
-                    <div style="font-weight:600;margin-bottom:5px;font-size:0.85rem;">${paper.title.substring(0, 30)}${paper.title.length > 30 ? '...' : ''}</div>
-                    <div style="display:flex;gap:10px;font-size:0.75rem;color:var(--text-secondary);">
-                        <span>💡${paper.ideaScore}</span>
-                        <span>🔬${paper.expScore}</span>
-                        <span>✍️${paper.writeScore}</span>
-                        <span style="color:var(--primary-color);font-weight:600;">总分:${total}</span>
-                    </div>
-                </div>`;
+                html += `<button type="button" class="option-row paper-option" onclick="paperSelectCallback(${index})">
+                    <strong>${paper.title.substring(0, 30)}${paper.title.length > 30 ? '...' : ''}</strong>
+                    <span class="option-metrics"><span>💡 ${paper.ideaScore}</span><span>🔬 ${paper.expScore}</span>
+                    <span>✍️ ${paper.writeScore}</span><b>总分 ${total}</b></span>
+                </button>`;
             });
             html += '</div>';
             window.paperSelectCallback = (idx) => { closeModal(); callback(idx); };
@@ -174,6 +217,29 @@
         }
 
         // ==================== 日志系统 ====================
+        function renderLogResult(container, result) {
+            container.append('→ ');
+            if (!appendStatChanges(container, result) && /拒稿|不满|失败|落选/.test(result)) {
+                container.classList.add('log-cost');
+            }
+        }
+
+        // 导师卡和日志共用属性增减标记，保留原句中的标点、工资和日期。
+        function appendStatChanges(container, result) {
+            const change = /(?:SAN(?:值)?(?:上限)?|金钱|金币?|成就币|科研(?:分|能力)?(?:上限)?|社交(?:能力)?(?:上限)?|(?:导师)?好感(?:度)?(?:上限)?|引用(?:量)?|亲和(?:度)?|亲密(?:度)?|(?:idea|实验|论文|写作)分?数?|[想写做](?=[+＋−-]\d+次)|工资|开销|补贴|分数|💰)\s*([+＋−-])\s*\d+(?:\.\d+)?%?/gi;
+            const text = String(result);
+            let cursor = 0;
+            for (const token of text.matchAll(change)) {
+                const value = document.createElement('span');
+                value.className = '+＋'.includes(token[1]) ? 'log-gain' : 'log-cost';
+                value.textContent = token[0];
+                container.append(text.slice(cursor, token.index), value);
+                cursor = token.index + token[0].length;
+            }
+            container.append(text.slice(cursor));
+            return cursor > 0;
+        }
+
         function addLog(event, detail, result = '') {
             const logContent = document.getElementById('log-content');
             const remaining = (gameState.maxYears * 12) - gameState.totalMonths;
@@ -235,7 +301,8 @@
             entry.className = `log-entry ${isNegative ? 'negative' : ''} ${isAchievement ? 'achievement' : ''} ${logType} ${isImportant ? 'log-important' : ''}`;
             entry.style.position = 'relative';
             entry.style.overflow = 'hidden';
-            entry.innerHTML = `<div class="date">[${dateStr}] ${event}</div><div class="event">${detail}</div>${result ? `<div class="result">→ ${result}</div>` : ''}`;
+            entry.innerHTML = `<div class="date"><span>${event}</span><small>${dateStr}</small></div><div class="event">${detail}</div>${result ? `<div class="result"></div>` : ''}`;
+            if (result) renderLogResult(entry.querySelector('.result'), result);
             logContent.insertBefore(entry, logContent.firstChild);
             while (logContent.children.length > 100) logContent.removeChild(logContent.lastChild);
 
@@ -263,6 +330,7 @@
         function scrollToPanel(panelId) {
             const panel = document.getElementById(panelId);
             if (panel) {
+                if (panel.classList.contains('panel-collapsed')) toggleCollapse(panelId);
                 panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }
         }

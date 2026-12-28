@@ -8,11 +8,11 @@
 			desc: '芸芸众生中的普通一员',
 			bonus: '无特殊能力',
 			awakenName: '我命由我不由天',
-			awakenDesc: '转博时所有属性×2，之后属性溢出时上限+1',
+			awakenDesc: '转博时科研、社交、好感×2，之后属性溢出时上限+1',
 			// 隐藏觉醒
 			hiddenAwakenName: '勤能补拙',
 			hiddenAwakenIcon: '💪',
-			hiddenAwakenDesc: '每个月行动次数+1（看论文、写论文、想idea、打工、做实验可以做2次）',
+			hiddenAwakenDesc: '看论文、打工、想idea、做实验、写论文，每项每月可做2次',
 			hiddenAwakenCondition: (gs) => gs.research <= 5 && gs.favor <= 5 && gs.social <= 5,
 			stats: { research: 0, social: 0, favor: 0, gold: 0 },
 			reversed: {
@@ -20,9 +20,9 @@
 				icon: '😴',
 				awakenIcon: '💀',
 				desc: '懒惰是原罪，也是护盾',
-				bonus: 'SAN减少翻倍，初始属性全5，每月SAN+3',
+				bonus: '主动消耗SAN翻倍，初始科研、社交、好感均为5，每月SAN+3',
 				awakenName: '极致怠惰',
-				awakenDesc: '转博时属性翻倍，SAN上限+50%。SAN减少3倍，每月SAN+已损SAN的10%',
+				awakenDesc: '转博时科研、社交、好感翻倍，SAN上限+50%。主动消耗SAN变为3倍，每月额外回复已损SAN的10%',
 				stats: { research: 4, social: 4, favor: 4, gold: 0 }
 			}
 		},
@@ -34,7 +34,7 @@
 			desc: '天生就是做科研的料', 
 			bonus: '初始科研能力+5，每年+1', 
 			awakenName: '学术天赋觉醒',
-			awakenDesc: '转博时每有1篇A类论文，科研+2，上限+4（3篇B类折算1篇A类）',
+			awakenDesc: '转博时每有1篇A类或S类论文，科研+2，上限+4（3篇B类折算1篇A类）',
 			// 隐藏觉醒
 			hiddenAwakenName: '预见未来热点',
 			hiddenAwakenIcon: '🔮',
@@ -64,7 +64,7 @@
 			// 隐藏觉醒
 			hiddenAwakenName: '师兄师姐救我',
 			hiddenAwakenIcon: '🆘',
-			hiddenAwakenDesc: '社交变为6且获得主动技能（限用3次，之后每次使用社交-1）：下次生产论文时，科研能力视为科研+社交',
+			hiddenAwakenDesc: '社交变为6。想idea、做实验、写论文三选一，下次执行时科研加上发动技能时的社交值。前3次免费，之后每次社交-1',
 			hiddenAwakenCondition: (gs) => gs.social <= 9,
 			stats: { social: 5 },
 			reversed: {
@@ -116,7 +116,7 @@
 			// 隐藏觉醒
 			hiddenAwakenName: '导师救我',
 			hiddenAwakenIcon: '🛡️',
-			hiddenAwakenDesc: '好感度变为6且获得主动技能（限用3次，之后每次使用好感度-1）：下次生产论文时，科研能力视为科研+好感度',
+			hiddenAwakenDesc: '好感度变为6。想idea、做实验、写论文三选一，下次执行时科研加上发动技能时的好感度值。前3次免费，之后每次好感度-1',
 			hiddenAwakenCondition: (gs) => gs.favor <= 9,
 			stats: { favor: 5 },
 			reversed: {
@@ -142,7 +142,7 @@
 			// 隐藏觉醒
 			hiddenAwakenName: '孤注一掷',
 			hiddenAwakenIcon: '🎯',
-			hiddenAwakenDesc: '选择一项属性，其他两项变为1并将值转化到该属性',
+			hiddenAwakenDesc: '选择一项属性，其他两项降至1，减少的点数加到所选项，最多到20',
 			hiddenAwakenCondition: (gs) => gs.research === gs.social && gs.social === gs.favor,
 			stats: { research: 2, social: 2, favor: 2, gold: 2 },
 			reversed: {
@@ -227,7 +227,7 @@
 			// 真实结局
 			'true_nobel_start': '🏅 真·诺奖之始',  // ★★★ 新增：真·大多数发表Nature ★★★
 			'true_phd': '🌟 真·博士毕业',
-			'true_devotion': '💫 真·投身学术',
+			'true_devotion': '💫 真·投身科研',
 			'true_life': '🌈 真·感受生活',
 		};
 
@@ -241,27 +241,27 @@
 			'burnout': 'SAN值降为负数',
 			'expelled': '导师好感度降为负数',
 			'poor': '金币降为负数',
-			'delay': '毕业时间到但科研分不足（硕士<1或博士<7）',
+			'delay': '到毕业期限时，科研分未达到本局的毕业要求',
 			'isolated': '社交能力降为负数',
-			'master': '硕士3年内科研分≥1',
-			'excellent_master': '硕士3年内科研分≥4',
-			'phd': '博士5年内科研分≥7',
-			'excellent_phd': '博士毕业且A类论文≥3',
-			'green_pepper': '博士毕业且A类≥4、引用>500',
-			'become_advisor': '博士毕业且A类≥5、引用>1000',
-			'academic_star': '博士毕业且A类≥5、引用>1000、大牛联合培养',
-			'future_academician': '博士毕业且A类≥5、引用>2000、大牛联合培养',
-			'nobel_start': '博士毕业且发表过Nature论文',  // ★★★ 新增 ★★★
+			'master': '第3学年结束时达到本局硕士毕业线，未触发更高或专属结局',
+			'excellent_master': '硕士毕业且科研分≥4，优先判定「真·感受生活」',
+			'phd': '转博后，在毕业时达到本局博士毕业线，未触发其他博士结局',
+			'excellent_phd': '博士毕业，A类与S类合计≥3篇，未触发更高结局',
+			'green_pepper': '博士毕业，A类与S类合计≥4篇，总引用>500，未触发更高结局',
+			'become_advisor': '博士毕业，A类与S类合计≥5篇，总引用>1000，未联培且未发表Nature正刊',
+			'academic_star': '博士毕业，A类与S类合计≥5篇，总引用超过1000且不超过2000，已联培且未发表Nature正刊',
+			'future_academician': '博士毕业，A类与S类合计≥5篇，总引用>2000，已联培且未发表Nature正刊',
+			'nobel_start': '普通角色博士毕业，发表过Nature正刊。优先于其他普通博士结局',
 			// 真实结局
-			'true_nobel_start': '使用真·大多数角色，博士毕业且发表过Nature论文',  // ★★★ 新增 ★★★
-			'true_phd': '使用真·大多数角色，博士毕业且发表≥3篇论文',
-			'true_devotion': '使用真·大多数角色，博士毕业且总引用≥1000',
-			'true_life': '使用真·大多数角色，顺利毕业（硕士或博士）且达成≥12个成就'
+			'true_nobel_start': '真·大多数博士毕业且发表过Nature正刊，在专属结局中优先判定',
+			'true_phd': '真·大多数博士毕业，已发表≥3篇论文，总引用不足1000，未发表Nature正刊',
+			'true_devotion': '真·大多数博士毕业，总引用≥1000，未发表Nature正刊',
+			'true_life': '真·大多数毕业，本局达成≥12项成就，总引用不足1000。博士还需发表少于3篇且无Nature正刊',
 		};
 
         // 成就达成要求数据
 		const ACHIEVEMENT_REQUIREMENTS = {
-			'❤️ 喜结良缘': '与异性学者发展为恋人关系（社交≥12后在开会时多次交流同一人）',
+			'❤️ 喜结良缘': '与异性学者发展为恋人关系（社交≥6结识，社交≥12再次交流并接受表白）',
 			'💰 家财万贯': '金币≥30',
 			'⬡ 六边形战士': '科研、社交、好感、金币均>15',
 			'🏆 诺奖选手': '科研能力达到20',
@@ -273,10 +273,10 @@
 			'🏖️ 公费旅游': '在开会事件中选择顺便旅游≥3次',
 			'🤖 论文机器': '发表论文总数≥10',
 			'📚 千引大佬': '总引用数≥1000',
-			'☕ 绝世咖啡': '冰美式效果达到SAN+6（需购买45杯以上）',
+			'☕ 绝世咖啡': '本局累计喝45杯冰美式，自动咖啡机冲泡的也算',
 			'✨ Buff之神': '触发过所有类型的Buff效果',
 			'📜 高分论文': '论文分数达到125，且未从人脉关系角色获得分数加成',
-			'🍀 幸运儿': '论文收到三位大牛审稿人的一致改进',
+			'🍀 幸运儿': '同一篇论文的三位审稿人都是资深大牛，且三位都给出改进建议，录用或拒稿均可',
 			'😭 倒霉蛋': '三个审稿人都是坏审稿人(恶意小同行或者39个问题审稿人)',
 			'🎻 曲高和寡': '结局时只中过A类或S类论文，没有B和C',
 			'🏋️ 全力以赴': '顺利毕业且毕业前一个月结束时SAN和金钱都为0',
@@ -287,7 +287,7 @@
 			'🍚 食之无味': '一篇论文被连续拒稿3次',
 			'🤖 机械飞升': '商店购买5台GPU服务器',
 			'🛋️ 豪华工位': '同时拥有工学椅+显示器+键盘+GPU服务器+咖啡机（或它们的升级）',
-			'🧒 天才少年': '转博时就达到博士毕业要求',
+			'🧒 天才少年': '获得转博机会时，科研分已经达到本局博士毕业线',
 			'💎 无法埋没': '单篇C类论文引用超过100',
 			'🔔 不鸣则已': '第一篇论文引用超过200',
 			'📊 严重偏科': '科研能力、导师好感度、社交能力最高和最低的差距超过12',
@@ -314,11 +314,11 @@
 			'🃏 赌神转世': '在团建德州扑克中赢3次',
 			'🎲 躲过一劫': '数据丢失时没有正在进行的论文',
 			// ★★★ 新增5个成就要求 ★★★
-			'📰 Nature在手': '发表一篇Nature论文',
+			'📰 Nature在手': '发表一篇Nature正刊论文',
 			'🪑 高级装备': '升级任意一件装备（工学椅、咖啡机、显示器、自行车等）',
 			'🤝 人脉广阔': '同时拥有5个社交关系，且每个关系的亲和度或亲密度都>=12',
 			'🔬 顶尖大组': '同时拥有5个社交关系，且每个关系的科研能力或科研资源都>=12',
-			'🏁 旅途的终点': '使用6个角色的正位和逆位各通关博士一次（共12个）',
+			'🏁 旅途的终点': '使用6个角色的正位和逆位各通关博士一次（共12个，使用诅咒或祝福的局不计入）',
 			// ★★★ 新增2个成就要求 ★★★
 			'⬆️ 全部升级': '将4个论文槽位全部升级为期刊槽位',
 			'📖 青出于蓝': '你的论文总引用数超过导师的引用数',
@@ -334,7 +334,7 @@
 			// ★★★ 新增：骑行成就要求 ★★★
 			'🚴 骑行大佬': '累计骑自行车减少30SAN',
 			// ★★★ 新增：更多成就要求 ★★★
-			'📰📰 好事成双': '发表2篇Nature论文',
+			'📰📰 好事成双': '发表2篇Nature正刊论文',
 			'💸 倒买倒卖': '卖东西累计超过20金币',
 			'🎒 整装待发': '同时拥有电动车（小电驴）+遮阳伞+羽绒服',
 			// ★★★ 新增：保底成就要求 ★★★
@@ -350,7 +350,7 @@
 			{ id: 'gpu_rent', name: '租GPU服务器', desc: '本月做实验多做1次且分数+1', price: 2, once: false },
 			{ id: 'gpu_buy', name: '购买GPU服务器', desc: '永久buff-每次做实验多做1次且分数+1', price: 10, once: false },
 			{ id: 'chair', name: '人体工学椅', desc: '永久buff-每月SAN值+1', price: 10, once: true, bought: false },
-			{ id: 'keyboard', name: '机械键盘', desc: '永久buff-写论文变为SAN-3且分数+1', price: 8, once: true, bought: false },
+			{ id: 'keyboard', name: '机械键盘', desc: '写论文基础消耗变为3 SAN，分数+1', price: 8, once: true, bought: false },
 			{ id: 'monitor', name: '2K显示器', desc: '永久buff-看论文变为SAN-1', price: 8, once: true, bought: false },  // ★★★ 改名：4K→2K ★★★
 			{ id: 'coffee_machine', name: '咖啡机', desc: '每累计喝15杯冰美式，SAN回复+1（最多+2）', price: 5, once: true, bought: false },  // ★★★ 新增：咖啡机 ★★★
 			{ id: 'bike', name: '平把公路车', desc: '每月SAN-1，每累计减少6后SAN上限+1', price: 10, once: true, bought: false },
@@ -814,7 +814,7 @@
 				gameState.social = Math.min(gameState.socialMax || 20, gameState.social + bonus.social);
 				// ★★★ 修复：社交增加时检查解锁 ★★★
 				checkSocialUnlock();
-				changes.push(`社交能力+${bonus.social}`);
+				changes.push(`社交能力${bonus.social > 0 ? '+' : ''}${bonus.social}`);
 			}
 			if (bonus.favor) {
 				gameState.favor = Math.min(gameState.favorMax || 20, gameState.favor + bonus.favor);

@@ -304,26 +304,14 @@
             return options;
         }
 
-        // 获取当前导师的要求（已应用难度诅咒修正）
-        function getAdvisorRequirements() {
-            const advisor = gameState.relationships.find(r => r.type === 'advisor');
-            let baseRequirements;
-            if (!advisor || !advisor.advisorType) {
-                // 默认使用副教授的要求（向后兼容）
-                baseRequirements = ADVISOR_TYPES.level5.requirements;
-            } else {
-                baseRequirements = ADVISOR_TYPES[advisor.advisorType].requirements;
-            }
-
-            // ★★★ 应用难度诅咒修正 ★★★
-            const phdBonus = gameState.phdRequirementBonus || 0;
-            const gradBonus = gameState.graduationRequirementBonus || 0;
-
+        // 各处展示、转博、毕业和延毕判定共用本局的四条分数线。
+        function getAdvisorRequirements(advisor = gameState.relationships.find(r => r.type === 'advisor') || gameState.selectedAdvisor) {
+            const base = (ADVISOR_TYPES[advisor?.advisorType] || ADVISOR_TYPES.level5).requirements;
             return {
-                phdYear2: baseRequirements.phdYear2 + phdBonus,
-                phdYear3: baseRequirements.phdYear3 + phdBonus,
-                masterGrad: baseRequirements.masterGrad + gradBonus,
-                phdGrad: baseRequirements.phdGrad + gradBonus
+                phdYear2: getAdjustedPhdRequirement(base.phdYear2),
+                phdYear3: getAdjustedPhdRequirement(base.phdYear3),
+                masterGrad: getAdjustedGraduationRequirement(base.masterGrad),
+                phdGrad: getAdjustedGraduationRequirement(base.phdGrad)
             };
         }
 
@@ -338,25 +326,9 @@
             const advisorType = ADVISOR_TYPES[advisor.advisorType];
             const baseSalary = advisorType.salary[degree] || (degree === 'phd' ? 3 : 1);
 
-            // 整数工资直接返回
-            if (Number.isInteger(baseSalary)) {
-                return baseSalary;
-            }
-
-            const currentMonth = gameState.month;
-
-            // 1.5 = 偶数月发2元，奇数月发1元
-            if (baseSalary === 1.5) {
-                return currentMonth % 2 === 0 ? 2 : 1;
-            }
-
-            // 1.25 = 4,8,12月发2元，其他月发1元
-            if (baseSalary === 1.25) {
-                return [4, 8, 12].includes(currentMonth) ? 2 : 1;
-            }
-
-            // 其他小数向下取整
-            return Math.floor(baseSalary);
+            // 只发整金，按本月与上月累计应发额的差值补齐小数部分。
+            const month = gameState.month;
+            return Math.floor(baseSalary * month) - Math.floor(baseSalary * (month - 1));
         }
 
         // ==================== 人物类型定义 ====================
@@ -686,17 +658,10 @@
                 const rTypeInfo = RELATIONSHIP_TYPES[r.type];
                 const rDisplayName = getRelationshipDisplayName(r);
                 return `
-                    <div class="replace-option" onclick="selectReplacementSlot(${idx})"
-                         style="display:flex;align-items:center;gap:10px;padding:10px;background:var(--light-bg);border-radius:8px;margin-bottom:8px;cursor:pointer;border:2px solid transparent;transition:all 0.2s;"
-                         onmouseover="this.style.borderColor='var(--primary-color)'"
-                         onmouseout="this.style.borderColor='transparent'"
-                         data-index="${idx}">
-                        <span style="font-size:1.5rem;">${rTypeInfo.icon}</span>
-                        <div style="flex:1;">
-                            <div style="font-weight:600;color:${rTypeInfo.color};">${r.name}</div>
-                            <div style="font-size:0.75rem;color:var(--text-secondary);">${rDisplayName}</div>
-                        </div>
-                    </div>
+                    <button type="button" class="option-row replace-option" onclick="selectReplacementSlot(${idx})" data-index="${idx}">
+                        <strong>${rTypeInfo.icon} ${r.name}</strong>
+                        <span>${rDisplayName}</span>
+                    </button>
                 `;
             }).join('');
 
@@ -846,7 +811,7 @@
                         <button class="btn btn-info" onclick="event.stopPropagation();showRelationshipHelp()" style="padding:3px 8px;font-size:0.75rem;">
                             <i class="fas fa-question-circle"></i> 说明
                         </button>
-                        <i class="fas fa-chevron-down collapse-icon" id="relationship-panel-collapse-icon"></i>
+                        <button type="button" class="panel-fold" aria-label="人际关系" aria-controls="relationship-panel-content" aria-expanded="true"><svg class="control-icon collapse-icon" id="relationship-panel-collapse-icon" aria-hidden="true"><use href="#icon-chevron"/></svg></button>
                     </div>
                 </div>
                 <div class="collapsible-content" id="relationship-panel-content">
@@ -861,10 +826,7 @@
                 if (!isUnlocked) {
                     // 未解锁的槽位
                     html += `
-                        <div class="relationship-slot locked"
-                             style="display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(0,0,0,0.05);border-radius:10px;margin-bottom:8px;border:2px dashed var(--border-color);min-height:50px;opacity:0.6;">
-                            <span style="font-size:0.85rem;color:var(--text-secondary);">🔒 社交≥${unlockRequirement}解锁</span>
-                        </div>
+                        <div class="relationship-slot locked">🔒 社交≥${unlockRequirement}解锁</div>
                     `;
                 } else if (person) {
                     const typeInfo = RELATIONSHIP_TYPES[person.type];
@@ -957,42 +919,42 @@
 
                     html += `
                         <div class="relationship-slot filled"
-                             style="padding:12px;background:var(--light-bg);border-radius:10px;margin-bottom:8px;border-left:4px solid ${typeInfo.color};">
+                             style="--relation-color:${typeInfo.color};">
                             <!-- 第一行：姓名、类型、属性 -->
-                            <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;cursor:pointer;" onclick="showRelationshipDetail('${person.id}')">
-                                <span style="font-weight:600;font-size:0.95rem;color:var(--text-primary);">${person.name}</span>
-                                <span style="font-size:0.7rem;padding:2px 6px;background:${typeInfo.color}22;color:${typeInfo.color};border-radius:4px;font-weight:500;">${displayTypeName}</span>
+                            <button type="button" class="person-summary" onclick="showRelationshipDetail('${person.id}')">
+                                <span>${person.name}</span>
+                                <span class="person-type">${displayTypeName}</span>
                                 ${attrHtml}
-                            </div>
+                            </button>
 
-                            <!-- 任务进度：标签+简短奖励提示+数值在第一行，进度条在第二行 -->
+                            <!-- 任务进度和完成奖励 -->
                             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
-                                <span style="font-size:0.7rem;color:var(--primary-color);font-weight:500;">📋 任务 <span style="font-size:0.6rem;color:var(--text-secondary);font-weight:400;">(满后: ${taskReward})</span></span>
-                                <span class="relationship-bar-value" id="task-value-${person.id}" style="font-size:0.7rem;">${person.taskProgress}/${person.taskMax}</span>
+                                <span class="task-label">📋 任务</span>
+                                <span class="relationship-bar-value" id="task-value-${person.id}">${person.taskProgress}/${person.taskMax}</span>
                             </div>
                             <div class="relationship-bar-track" style="height:8px;margin-bottom:8px;">
                                 <div class="relationship-bar-fill task" id="task-bar-${person.id}" style="width:${taskPercent}%;"></div>
                             </div>
 
-                            <!-- 关系积累：标签+数值在第一行，进度条在第二行 -->
+                            <div class="task-reward">完成后 · ${taskReward}</div>
+
+                            <!-- 关系积累 -->
                             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
-                                <span style="font-size:0.7rem;color:var(--love-color);font-weight:500;">💞 关系 <span style="font-size:0.6rem;color:var(--text-secondary);font-weight:400;">(+${relationGrowthPerMonth}/月)</span></span>
-                                <span class="relationship-bar-value" id="relation-value-${person.id}" style="font-size:0.7rem;">${person.relationProgress}/${person.relationMax}</span>
+                                <span class="relation-label">💞 关系 <span>+${relationGrowthPerMonth}/月</span></span>
+                                <span class="relationship-bar-value" id="relation-value-${person.id}">${person.relationProgress}/${person.relationMax}</span>
                             </div>
                             <div class="relationship-bar-track" style="height:8px;margin-bottom:10px;">
                                 <div class="relationship-bar-fill relation" id="relation-bar-${person.id}" style="width:${relationPercent}%;"></div>
                             </div>
 
                             <!-- 操作按钮 -->
-                            <div style="display:flex;gap:4px;">
+                            <div class="person-actions">
                                 <button class="btn ${interactBtnClass}" ${canInteract ? '' : 'disabled'}
-                                        onclick="event.stopPropagation();interactWithPerson('${person.id}')"
-                                        style="padding:5px 6px;font-size:0.7rem;white-space:nowrap;flex:1 0 auto;justify-content:center;">
+                                        onclick="event.stopPropagation();interactWithPerson('${person.id}')">
                                     ${interactBtnText}
                                 </button>
                                 <button class="btn ${taskBtnClass}" ${taskBtnDisabled}
-                                        onclick="event.stopPropagation();advanceTask('${person.id}')"
-                                        style="padding:5px 6px;font-size:0.7rem;white-space:nowrap;flex:1 0 auto;justify-content:center;">
+                                        onclick="event.stopPropagation();advanceTask('${person.id}')">
                                     ${canUseTask ? `${taskIcon} ${taskName} ${taskCost}` : '✓ 本月已用'}
                                 </button>
                             </div>
@@ -1003,17 +965,11 @@
                     const hasAdvisor = relationships.some(r => r.type === 'advisor');
                     if (i === 0 && !hasAdvisor) {
                         html += `
-                            <div class="relationship-slot empty"
-                                 style="display:flex;align-items:center;justify-content:center;padding:15px;background:linear-gradient(135deg,rgba(231,76,60,0.1),rgba(230,126,34,0.1));border-radius:10px;margin-bottom:8px;border:2px dashed var(--danger-color);min-height:50px;">
-                                <span style="font-size:0.9rem;color:var(--danger-color);font-weight:500;">👨‍🏫 待选择导师...</span>
-                            </div>
+                        <div class="relationship-slot empty waiting">👨‍🏫 待选择导师...</div>
                         `;
                     } else {
                         html += `
-                            <div class="relationship-slot empty"
-                                 style="display:flex;align-items:center;justify-content:center;padding:12px;background:var(--light-bg);border-radius:10px;margin-bottom:8px;border:2px dashed var(--border-color);min-height:50px;">
-                                <span style="font-size:0.85rem;color:var(--text-secondary);">空槽位</span>
-                            </div>
+                        <div class="relationship-slot empty">空槽位</div>
                         `;
                     }
                 }
@@ -1022,6 +978,7 @@
             html += '</div>';  // 关闭 collapsible-content
 
             container.innerHTML = html;
+            renderPanelCollapse('relationship-panel');
 
             // 播放待处理的关系动画
             setTimeout(() => {
@@ -1060,7 +1017,7 @@
             let advisorInfo = '';
             if (person.type === 'advisor' && person.advisorType) {
                 const advisorType = ADVISOR_TYPES[person.advisorType];
-                const req = advisorType.requirements;
+                const req = getAdvisorRequirements(person);
                 // 使用person.title而非advisorType.title，因为level2使用titles数组
                 const personTitle = person.title || advisorType.title || '';
                 // 如果头衔和名称相同（如教授、副教授），显示"无"
@@ -1133,40 +1090,39 @@
             window._advisorOptions = options;
             window._advisorOnSelected = onSelected;
 
+            const { phdRequirementPercent, graduationRequirementPercent } = getRequirementPercents();
+            const requirementHint = [
+                phdRequirementPercent && `转博+${phdRequirementPercent}%`,
+                graduationRequirementPercent && `毕业+${graduationRequirementPercent}%`
+            ].filter(Boolean).join('、');
             let optionsHtml = options.map((advisor, idx) => {
                 const advisorType = ADVISOR_TYPES[advisor.advisorType];
-                const req = advisorType.requirements;
+                const req = getAdvisorRequirements(advisor);
                 // 工资显示格式化
                 const masterSalary = advisorType.salary.master;
                 const phdSalary = advisorType.salary.phd;
-                const masterSalaryText = masterSalary === 1.5 ? '1.5' : (masterSalary === 1.25 ? '1.25' : masterSalary);
                 // ★★★ 新增：学校信息 ★★★
                 const uni = advisor.university || { name: '理工大学', icon: '🔧', desc: '科研上限+1' };
+                const bonus = document.createElement('span');
+                appendStatChanges(bonus, uni.desc);
                 return `
-                    <div class="advisor-option" onclick="selectAdvisor(${idx})"
-                         style="padding:8px 10px;background:var(--light-bg);border-radius:8px;margin-bottom:6px;cursor:pointer;border:2px solid transparent;transition:all 0.15s;"
-                         onmouseover="this.style.borderColor='${advisorType.color}';this.style.background='${advisorType.color}11'"
-                         onmouseout="this.style.borderColor='transparent';this.style.background='var(--light-bg)'">
-                        <div style="display:flex;align-items:center;gap:8px;">
-                            <span style="font-size:1.4rem;">${advisorType.icon}</span>
-                            <div style="flex:1;min-width:0;">
-                                <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
-                                    <span style="font-weight:700;font-size:0.9rem;color:${advisorType.color};">${advisor.name}</span>
-                                    <span style="font-size:0.6rem;padding:1px 6px;background:${advisorType.color}22;color:${advisorType.color};border-radius:3px;font-weight:600;">${advisor.title}</span>
-                                    <span style="font-size:0.55rem;padding:1px 5px;background:rgba(100,100,100,0.15);color:var(--text-secondary);border-radius:3px;">${uni.icon} ${uni.name}</span>
-                                </div>
-                                <div style="font-size:0.65rem;color:var(--text-secondary);margin-top:2px;">
-                                    🔬<strong>${advisor.researchResource}</strong> 💖<strong>${advisor.affinity}</strong> 📄<strong>${advisor.papers}</strong>篇 📊<strong>${advisor.citations}</strong>引用
-                                    <span style="margin-left:4px;color:var(--success-color);">[${uni.desc}]</span>
-                                </div>
-                            </div>
-                        </div>
-                        <div style="display:flex;flex-wrap:wrap;gap:4px 12px;font-size:0.6rem;margin-top:5px;padding:5px 8px;background:rgba(0,0,0,0.03);border-radius:4px;color:var(--text-secondary);">
-                            <span>💰 硕<span style="color:var(--success-color);font-weight:600;">${masterSalaryText}</span>/博<span style="color:var(--success-color);font-weight:600;">${phdSalary}</span></span>
-                            <span>🎓 毕业 硕<span style="color:var(--primary-color);font-weight:600;">${req.masterGrad}</span>/博<span style="color:var(--danger-color);font-weight:600;">${req.phdGrad}</span></span>
-                            <span>📋 转博 Y2≥<span style="color:var(--warning-color);font-weight:600;">${req.phdYear2}</span>/Y3≥<span style="color:var(--warning-color);font-weight:600;">${req.phdYear3}</span></span>
-                        </div>
-                    </div>
+                    <button type="button" class="advisor-option" data-rank="${advisorType.id}" onclick="selectAdvisor(${idx})">
+                        <span class="advisor-heading">
+                            <strong>${advisorType.icon} ${advisor.name}</strong>
+                            <span class="advisor-rank">${advisor.title}</span>
+                            <span class="advisor-school">${uni.icon} ${uni.name}</span>
+                        </span>
+                        <span class="advisor-stats">
+                            <span>🔬 ${advisor.researchResource}</span><span>💖 ${advisor.affinity}</span>
+                            <span>${advisor.papers}篇</span><span>${advisor.citations}引用</span>
+                            <span class="advisor-bonus">${bonus.innerHTML}</span>
+                        </span>
+                        <span class="advisor-terms">
+                            <span>月薪<small> 硕/博</small><b>${masterSalary} / ${phdSalary}</b></span>
+                            <span>毕业<small> 硕/博</small><b>${req.masterGrad} / ${req.phdGrad}</b></span>
+                            <span>转博<small> 研二/三</small><b>${req.phdYear2} / ${req.phdYear3}</b></span>
+                        </span>
+                    </button>
                 `;
             }).join('');
 
@@ -1174,6 +1130,7 @@
                 `<p style="text-align:center;margin-bottom:8px;color:var(--text-primary);font-size:0.85rem;">
                     🎉 <strong>这些老师都抢着要你，你选择追随谁？</strong>
                 </p>
+                ${requirementHint ? `<p class="advisor-requirement-hint">下方已计入${requirementHint}（向上取整）</p>` : ''}
                 <div>
                     ${optionsHtml}
                 </div>`,
@@ -1605,16 +1562,12 @@
                     bonusText = `总+${totalBonus}（优先补短板）`;
                 }
                 return `
-                    <div style="padding:8px;background:var(--light-bg);border-radius:6px;margin-bottom:6px;cursor:pointer;border:2px solid transparent;"
-                         onmouseover="this.style.borderColor='var(--primary-color)'"
-                         onmouseout="this.style.borderColor='transparent'"
-                         onclick="selectPaperForBonus(${slotIndex}, '${person.id}', '${completionType}')">
-                        <div style="font-weight:600;font-size:0.85rem;">槽位${slotIndex + 1}</div>
-                        <div style="font-size:0.75rem;color:var(--text-secondary);">
-                            idea:${paper.ideaScore} 实验:${paper.expScore} 写作:${paper.writeScore}
-                        </div>
-                        <div style="font-size:0.7rem;color:var(--success-color);margin-top:4px;">${bonusText}</div>
-                    </div>
+                        <button type="button" class="option-row paper-option"
+                                onclick="selectPaperForBonus(${slotIndex}, '${person.id}', '${completionType}')">
+                            <strong>槽位 ${slotIndex + 1} · ${paper.title || '未命名论文'}</strong>
+                            <span class="option-metrics">idea ${paper.ideaScore}　实验 ${paper.expScore}　写作 ${paper.writeScore}</span>
+                            <span class="option-bonus">${bonusText}</span>
+                        </button>
                 `;
             }).join('');
 
@@ -1877,74 +1830,21 @@
             });
         }
 
-        // ==================== 关系条动画效果 ====================
-
-        // 触发任务进度条动画
-        function animateTaskProgress(personId, changeAmount = 0) {
-            const barEl = document.getElementById(`task-bar-${personId}`);
-            const valueEl = document.getElementById(`task-value-${personId}`);
-            const isIncrease = changeAmount >= 0;
-
-            if (barEl) {
-                barEl.classList.remove('pulse-increase', 'pulse-decrease');
-                void barEl.offsetWidth; // 触发重绘
-                barEl.classList.add(isIncrease ? 'pulse-increase' : 'pulse-decrease');
-                setTimeout(() => {
-                    barEl.classList.remove('pulse-increase', 'pulse-decrease');
-                }, 600);
-            }
-
-            if (valueEl) {
-                valueEl.classList.remove('value-change', 'value-decrease');
-                void valueEl.offsetWidth;
-                valueEl.classList.add(isIncrease ? 'value-change' : 'value-decrease');
-                setTimeout(() => {
-                    valueEl.classList.remove('value-change', 'value-decrease');
-                }, 500);
-
-                // 添加飞出数字效果
-                if (changeAmount !== 0) {
-                    const floatingEl = document.createElement('span');
-                    floatingEl.className = `relation-floating-change ${isIncrease ? 'positive' : 'negative'}`;
-                    floatingEl.textContent = isIncrease ? `+${changeAmount}` : `${changeAmount}`;
-                    valueEl.appendChild(floatingEl);
-                    setTimeout(() => floatingEl.remove(), 1000);
-                }
-            }
+        // 数值在原位短暂变色，避免进度闪光、缩放和浮字遮住相邻信息。
+        function markProgressChange(kind, personId, changeAmount) {
+            const value = document.getElementById(`${kind}-value-${personId}`);
+            if (!value || !changeAmount) return;
+            value.dataset.change = changeAmount > 0 ? 'gain' : 'loss';
+            clearTimeout(value.progressTimeout);
+            value.progressTimeout = setTimeout(() => delete value.dataset.change, 650);
         }
 
-        // 触发关系进度条动画
+        function animateTaskProgress(personId, changeAmount = 0) {
+            markProgressChange('task', personId, changeAmount);
+        }
+
         function animateRelationProgress(personId, changeAmount = 0) {
-            const barEl = document.getElementById(`relation-bar-${personId}`);
-            const valueEl = document.getElementById(`relation-value-${personId}`);
-            const isIncrease = changeAmount >= 0;
-
-            if (barEl) {
-                barEl.classList.remove('pulse-increase', 'pulse-decrease');
-                void barEl.offsetWidth;
-                barEl.classList.add(isIncrease ? 'pulse-increase' : 'pulse-decrease');
-                setTimeout(() => {
-                    barEl.classList.remove('pulse-increase', 'pulse-decrease');
-                }, 600);
-            }
-
-            if (valueEl) {
-                valueEl.classList.remove('value-change', 'value-decrease');
-                void valueEl.offsetWidth;
-                valueEl.classList.add(isIncrease ? 'value-change' : 'value-decrease');
-                setTimeout(() => {
-                    valueEl.classList.remove('value-change', 'value-decrease');
-                }, 500);
-
-                // 添加飞出数字效果
-                if (changeAmount !== 0) {
-                    const floatingEl = document.createElement('span');
-                    floatingEl.className = `relation-floating-change ${isIncrease ? 'positive' : 'negative'}`;
-                    floatingEl.textContent = isIncrease ? `+${changeAmount}` : `${changeAmount}`;
-                    valueEl.appendChild(floatingEl);
-                    setTimeout(() => floatingEl.remove(), 1000);
-                }
-            }
+            markProgressChange('relation', personId, changeAmount);
         }
 
         // 暴露全局函数

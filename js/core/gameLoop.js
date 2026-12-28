@@ -1,6 +1,15 @@
 ﻿        // ==================== 下一个月 ====================
 		let isNextMonthProcessing = false;  // ★★★ 新增：防止重复点击 ★★★
 
+		// 邀请、天赋、状态栏和月度结算使用同一份实习待遇。先封顶，再计算白手起家术。
+		function getInternshipBenefits() {
+			const aPaperCount = (gameState.publishedPapers || []).filter(p => p.grade === 'A').length;
+			const totalCitations = gameState.totalCitations || 0;
+			const baseIncome = Math.min(1 + aPaperCount * 0.5 + Math.floor(totalCitations / 500) * 0.5, 6);
+			const income = gameState.incomeDoubled ? baseIncome * 2 : baseIncome;
+			return { aPaperCount, totalCitations, income, sanCost: 2 };
+		}
+
 		function nextMonth() {
 			// ★★★ 新增：防止重复点击导致月份跳跃或不刷新 ★★★
 			if (isNextMonthProcessing) {
@@ -153,48 +162,27 @@
 				}
 			}
 
-			// ★★★ 天选之人：第3年、第5年1月月初属性+1（隐藏效果）★★★
-			if (!gameState.isReversed && gameState.character === 'chosen') {
-				if (gameState.month === 1 && (gameState.year === 3 || gameState.year === 5)) {
-					const researchMax = gameState.researchMax || 20;
-					const socialMax = gameState.socialMax || 20;
-					const favorMax = gameState.favorMax || 20;
-					gameState.research = Math.min(researchMax, gameState.research + 1);
-					gameState.social = Math.min(socialMax, gameState.social + 1);
-					gameState.favor = Math.min(favorMax, gameState.favor + 1);
-					gameState.gold += 1;
-				}
-			}
-
-			// ★★★ 导师子女：第2,3,4,5,6年1月月初好感度+1（隐藏效果）★★★
-			if (!gameState.isReversed && gameState.character === 'teacher-child') {
-				if (gameState.month === 1 && gameState.year >= 2 && gameState.year <= 6) {
-					const favorMax = gameState.favorMax || 20;
-					gameState.favor = Math.min(favorMax, gameState.favor + 1);
-				}
-			}
-
-			// ★★★ 院士转世：第2,3,4,5,6年1月月初科研+1（隐藏效果）★★★
-			if (!gameState.isReversed && gameState.character === 'genius') {
-				if (gameState.month === 1 && gameState.year >= 2 && gameState.year <= 6) {
-					const researchMax = gameState.researchMax || 20;
-					gameState.research = Math.min(researchMax, gameState.research + 1);
-				}
-			}
-
-			// ★★★ 社交达人：第2,3,4,5,6年1月月初社交+1（隐藏效果）★★★
-			if (!gameState.isReversed && gameState.character === 'social') {
-				if (gameState.month === 1 && gameState.year >= 2 && gameState.year <= 6) {
-					const socialMax = gameState.socialMax || 20;
-					gameState.social = Math.min(socialMax, gameState.social + 1);
-				}
-			}
-
 			if (gameState.month > 12) {
 				gameState.month = 1;
 				gameState.year++;
-				gameState.phdChoiceMadeThisYear = false;  // 新的一年重置标志
-				// ★★★ 新增：每年重置随机事件池 ★★★
+				gameState.phdChoiceMadeThisYear = false;
+
+				// 先跨年再结算正位成长。毕业结算时不额外领取下一学年的加成。
+				if (!gameState.isReversed && gameState.year <= gameState.maxYears) {
+					const chosenBonus = gameState.character === 'chosen' && [3, 5].includes(gameState.year);
+					if (gameState.character === 'genius' || chosenBonus) {
+						gameState.research = Math.min(gameState.researchMax || 20, gameState.research + 1);
+						checkResearchUnlock(true);
+					}
+					if (gameState.character === 'social' || chosenBonus) {
+						gameState.social = Math.min(gameState.socialMax || 20, gameState.social + 1);
+						checkSocialUnlock(true);
+					}
+					if (gameState.character === 'teacher-child' || chosenBonus) {
+						gameState.favor = Math.min(gameState.favorMax || 20, gameState.favor + 1);
+					}
+					if (chosenBonus) gameState.gold++;
+				}
 				yearlyResetRandomEventPool();
 			}
 
@@ -348,20 +336,14 @@
 			// ============================================
 
 			// ★★★ AILab 实习效果（-SAN类）★★★
-			if (gameState.ailabInternship) {
-				// ★★★ 实习收入 = 基础1 + A会×0.5 + 每500引用×0.5，上限6（实时计算）★★★
-				const aPaperCount = (gameState.publishedPapers || []).filter(p => p.grade === 'A').length;
-				const totalCitations = gameState.totalCitations || 0;
-				const aPaperBonus = aPaperCount * 0.5;
-				const citationBonus = Math.floor(totalCitations / 500) * 0.5;
-				const baseIncome = Math.min(1 + aPaperBonus + citationBonus, 6);
-				// ★★★ 修改：白手起家术 - 实习收入翻倍 ★★★
-				const internshipIncome = gameState.incomeDoubled ? baseIncome * 2 : baseIncome;
+			const internship = gameState.ailabInternship ? getInternshipBenefits() : null;
+			if (internship) {
+				const internshipIncome = internship.income;
 				gameState.gold += internshipIncome;  // 实习收入
 				clampGold();  // ★★★ 赤贫学子诅咒 ★★★
 
 				// ★★★ 修改：被动效果不受季节buff影响，固定扣2 SAN ★★★
-				const sanCost = 2;
+				const sanCost = internship.sanCost;
 				gameState.san -= sanCost;
 
 				// ★★★ 修复：记录实习效果日志（用于失败结局显示）★★★
@@ -654,9 +636,9 @@
 				}
 				logResult += '，约会-2金';
 			}
-			if (gameState.ailabInternship) {
+			if (internship) {
 				// ★★★ 修改：被动效果固定值，不受季节buff影响 ★★★
-				logResult += `，实习+${gameState.incomeDoubled ? 4 : 2}金，实习SAN-2`;
+				logResult += `，实习+${internship.income}金，实习SAN-${internship.sanCost}`;
 			}
 
 			if (gameState.buffs.permanent.some(b => b.type === 'monthly_san')) {
@@ -693,76 +675,17 @@
 				addLog('时效性降低', '论文分数自然衰减', decayLogs.join('；'));
 			}
 
-			// ★★★ 关键修改：审稿事件优先处理 ★★★
-			// 如果有待处理的审稿结果，先处理审稿，完成后再触发月末事件
+			// 审稿、参会结束后再判定当月事件和转博，和没有审稿的月份共用同一套顺序。
 			if (pendingReviewSlots.length > 0) {
-				// 定义月末事件回调
-				const triggerMonthlyEvents = () => {
-					// ★★★ 12月特殊处理：审稿完成后重新检查转博条件 ★★★
-					if (gameState.month === 12) {
-						// 重新计算转博条件（此时totalScore已经是审稿后的最新值）
-						const requirements = getAdvisorRequirements();
-						const canPhD = gameState.degree === 'master' && (
-							(gameState.year === 2 && gameState.totalScore >= requirements.phdYear2) ||
-							(gameState.year === 3 && gameState.totalScore >= requirements.phdYear3)
-						);
-						
-						if (canPhD) {
-							// 满足转博条件，显示转博选择弹窗（转博流程内部会触发学年总结）
-							checkGraduation();
-						} else {
-							// 不满足转博条件，显示遗憾弹窗后再进入学年总结
-							showMissedPhDOpportunityModal(requirements);
-						}
-						// ★★★ 12月的毕业检查由学年总结回调处理，这里直接返回 ★★★
-						updateAllUI();
-						renderPaperSlots();
-						return;
-					} else if (gameState.month === 5) {
-						// ★★★ 修改：延毕年（第6年）没有寒假事件 ★★★
-						if (!gameState.isNatureExtensionYear || gameState.year !== 6) {
-							triggerWinterVacationEvent();
-						}
-					} else if (gameState.month === 7) {
-						triggerOtherRandomEvent();  // ★★★ 新增：第7月随机事件 ★★★
-					} else if (gameState.month === 3 && gameState.year === gameState.feedbackEventYear && !gameState.feedbackEventTriggered) {
-						triggerFeedbackEvent();  // ★★★ 第3年第3月留言事件 ★★★
-					} else if (gameState.month === 3 && gameState.year === 4) {
-						triggerMentorAssignJuniorEvent();  // ★★★ 第4年第3月导师指派师弟师妹事件 ★★★
-					} else if (gameState.month === 9) {
-						triggerCCIGEvent();  // ★★★ 新增：第9月CCIG事件 ★★★
-					} else if (gameState.month === 11) {
-						// ★★★ 修改：延毕年（第6年）没有暑假事件 ★★★
-						if (!gameState.isNatureExtensionYear || gameState.year !== 6) {
-							triggerSummerVacationEvent();
-						}
-					} else if (gameState.month === 1 && gameState.year >= 2) {
-						// ★★★ 修改：延毕年（第6年）没有奖学金事件 ★★★
-						if (!gameState.isNatureExtensionYear || gameState.year !== 6) {
-							triggerScholarshipEvent();
-						}
-					} else if (gameState.month === 2) {
-						triggerTeachersDayEvent();
-					} else if (gameState.month % 2 === 0) {
-						triggerOtherRandomEvent();
-					}
-					
-					// 非12月时检查毕业
-					checkGraduation();
-					checkInGameAchievements();  // ★★★ 新增：检测游戏内成就 ★★★
-					updateAllUI();
-					renderPaperSlots();
-				};
-				
-				// 开始审稿事件处理流程，完成后触发月末事件
 				startReviewProcessing(pendingReviewSlots, triggerMonthlyEvents);
-
 				updateAllUI();
 				renderPaperSlots();
-				return;  // ★★★ 提前返回，等待审稿流程完成 ★★★
+			} else {
+				triggerMonthlyEvents();
 			}
+		}
 
-			// 没有审稿结果时，正常触发月末事件
+		function triggerMonthlyEvents() {
 			if (gameState.month === 12) {
 				const requirements = getAdvisorRequirements();
 				const canPhD = gameState.degree === 'master' && (
@@ -791,7 +714,9 @@
 			} else if (gameState.month === 7) {
 				triggerOtherRandomEvent();  // ★★★ 新增：第7月随机事件 ★★★
 			} else if (gameState.month === 3 && gameState.year === gameState.feedbackEventYear && !gameState.feedbackEventTriggered) {
-				triggerFeedbackEvent();  // ★★★ 新增：第3年或第5年第3月留言事件 ★★★
+				triggerFeedbackEvent();
+			} else if (gameState.month === 3 && gameState.year === 4) {
+				triggerMentorAssignJuniorEvent();
 			} else if (gameState.month === 9) {
 				triggerCCIGEvent();  // ★★★ 新增：第9月CCIG事件 ★★★
 			} else if (gameState.month === 11) {
@@ -1357,7 +1282,22 @@
 			);
 		}
 
-        // ★★★ 关键修改：转博觉醒函数 ★★★
+		// 觉醒结果沿用各条路线的文字和强调色，共用本局博士毕业要求。
+		function renderAwakeningOutcome({ variant, icon, title, intro, effectName, effectDesc, bonusDetails, goal }) {
+			return `<div class="awaken-result awaken-${variant}">
+				<div class="awaken-emblem" aria-hidden="true">${icon}</div>
+				<h3>${title}</h3>
+				<p>${intro}</p>
+				<section>
+					<h4>${effectName}</h4>
+					${effectDesc ? `<p>${effectDesc}</p>` : ''}
+					<ul aria-label="觉醒效果">${bonusDetails.map(detail => `<li>${detail}</li>`).join('')}</ul>
+				</section>
+				<strong>📜 ${goal}</strong>
+				<p>博士毕业要求：科研分 ≥ ${getAdvisorRequirements().phdGrad}</p>
+				<p>修炼年限：从入学起共5年</p>
+			</div>`;
+		}
 
 		function showPhDTribulationModal() {
 			const character = gameState.character;
@@ -1372,38 +1312,17 @@
 				gameState.achievementCoins = gameState.achievementCoins * 2;
 				gameState.trueNormalAwakened = true;
 
-				const html = `
-					<div style="text-align:center;">
-						<div style="font-size:4rem;margin-bottom:15px;"><span class="gold-icon">👤</span></div>
-						<div style="font-size:1.5rem;font-weight:700;background:linear-gradient(135deg,#ffd700,#ff8c00);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:10px;">
-							转博成功
-						</div>
-						<div style="font-size:0.95rem;color:var(--text-secondary);margin-bottom:20px;">
-							作为真·大多数，你的往昔经历化为力量！
-						</div>
-					</div>
-
-					<div style="background:linear-gradient(135deg,rgba(255,215,0,0.15),rgba(255,140,0,0.15));border-radius:12px;padding:15px;margin-bottom:15px;border:2px solid rgba(255,140,0,0.3);">
-						<div style="text-align:center;margin-bottom:12px;">
-							<div style="font-size:1.3rem;font-weight:700;color:#d68910;margin-bottom:5px;">✨ 往昔荣光</div>
-							<div style="font-size:0.85rem;color:var(--text-secondary);font-style:italic;">过去的成就不会被遗忘</div>
-						</div>
-						<div style="background:white;border-radius:8px;padding:12px;text-align:center;">
-							<div style="font-size:0.9rem;color:var(--text-secondary);">
-								成就币翻倍：${oldAchievementCoins} → ${gameState.achievementCoins}
-							</div>
-						</div>
-					</div>
-
-					<div style="text-align:center;padding:10px;background:var(--light-bg);border-radius:8px;font-size:0.85rem;">
-						<div style="color:#d68910;font-weight:600;margin-bottom:5px;">📜 真实的博士之路</div>
-						<div style="color:var(--text-secondary);">博士毕业要求：科研分 ≥ 7</div>
-					</div>
-				`;
+				const html = renderAwakeningOutcome({
+					variant: 'true', icon: '<span class="gold-icon">👤</span>', title: '转博成功',
+					intro: '作为真·大多数，你的往昔经历化为力量！',
+					effectName: '✨ 往昔荣光', effectDesc: '过去的成就不会被遗忘',
+					bonusDetails: [`成就币翻倍：${oldAchievementCoins} → ${gameState.achievementCoins}`],
+					goal: '真实的博士之路'
+				});
 
 				showModal('🎓 真·转博', html, [
 					{ text: '✨ 往昔荣光！', class: 'btn-warning', action: () => {
-						addLog('真·转博', '触发【往昔荣光】', `成就币 ${oldAchievementCoins} → ${gameState.achievementCoins}，商店刷新间隔变为2月`);
+						addLog('真·转博', '触发【往昔荣光】', `成就币 ${oldAchievementCoins} → ${gameState.achievementCoins}`);
 						closeModal();
 						updateAllUI();
 						renderPaperSlots();
@@ -1502,9 +1421,9 @@
 						effectName = '💸 金钱的力量';
 						effectDesc = '属性每月衰减，但金钱生金钱，消费金币提升属性';
 						gameState.goldSpentTotal = 0;
-						bonusDetails.push('✨ 每月SAN/科研/社交/好感降低20%');
-						bonusDetails.push('✨ 每花费4金币 → SAN+1, 科研+1, 社交+1, 好感+1');
-						bonusDetails.push('✨ 每月金钱+6%');
+						bonusDetails.push('✨ 每月SAN重置为1，科研、社交和好感各扣20%换金币（向下取整）');
+						bonusDetails.push('✨ 每累计花费6金币 → SAN+1, 科研+1, 社交+1, 好感+1');
+						bonusDetails.push('✨ 每月金钱+5%（向上取整）');
 						bonusDetails.push('💰 用钱生钱，对抗衰减！');
 						break;
 
@@ -1512,7 +1431,7 @@
 						effectName = '🃏 变本加厉';
 						effectDesc = '叛逆到底，但收益依旧';
 						bonusDetails.push('好感归零时重置为4（原为6）');
-						bonusDetails.push('重置时仍获得：社交+1，科研+1，金币+2');
+						bonusDetails.push('重置时金币补足到5，轮流提升社交、科研、社交上限和科研上限各1点');
 						break;
 						
 					case 'chosen': // 空想之天选之人
@@ -1525,39 +1444,10 @@
 				
 				checkResearchUnlock(true);
 				
-				const html = `
-					<div style="text-align:center;">
-						<div style="font-size:4rem;margin-bottom:15px;animation:pulse 1s infinite;">🌑</div>
-						<div style="font-size:1.5rem;font-weight:700;background:linear-gradient(135deg,#9b59b6,#e74c3c);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:10px;">
-							逆位觉醒！
-						</div>
-						<div style="font-size:0.95rem;color:var(--text-secondary);margin-bottom:20px;">
-							黑暗中蕴含的力量已被激活...
-						</div>
-					</div>
-					
-					<div style="background:linear-gradient(135deg,rgba(155,89,182,0.2),rgba(231,76,60,0.2));border-radius:12px;padding:15px;margin-bottom:15px;border:2px solid rgba(231,76,60,0.5);">
-						<div style="text-align:center;margin-bottom:12px;">
-							<div style="font-size:1.3rem;font-weight:700;color:#e74c3c;margin-bottom:5px;">${effectName}</div>
-							<div style="font-size:0.85rem;color:var(--text-secondary);font-style:italic;">${effectDesc}</div>
-						</div>
-						<div style="background:rgba(0,0,0,0.2);border-radius:8px;padding:12px;">
-							<div style="font-size:0.8rem;color:#a0a0a0;margin-bottom:8px;text-align:center;">🌙 觉醒效果 🌙</div>
-							<div style="display:flex;flex-direction:column;gap:6px;">
-								${bonusDetails.map(detail => `
-									<div style="display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 12px;background:linear-gradient(135deg,rgba(155,89,182,0.2),rgba(231,76,60,0.2));border-radius:6px;font-size:0.85rem;font-weight:500;color:#e74c3c;">
-										${detail.startsWith('⚠️') || detail.startsWith('✨') || detail.startsWith('💰') ? '' : '<i class="fas fa-moon"></i>'} ${detail}
-									</div>
-								`).join('')}
-							</div>
-						</div>
-					</div>
-					
-					<div style="text-align:center;padding:10px;background:rgba(0,0,0,0.1);border-radius:8px;font-size:0.85rem;">
-						<div style="color:#9b59b6;font-weight:600;margin-bottom:5px;">📜 继续你的黑暗旅程</div>
-						<div style="color:var(--text-secondary);">博士毕业要求：科研分 ≥ 7</div>
-					</div>
-				`;
+				const html = renderAwakeningOutcome({
+					variant: 'reversed', icon: '🌑', title: '逆位觉醒！', intro: '黑暗中蕴含的力量已被激活...',
+					effectName, effectDesc, bonusDetails, goal: '继续你的黑暗旅程'
+				});
 				
 				showModal('🌑 逆位觉醒', html, [
 					{ text: '🌙 拥抱黑暗', class: 'btn-danger', action: () => {
@@ -1603,31 +1493,15 @@
 					</div>
 				</div>
 				
-				<div style="display:flex;flex-direction:column;gap:15px;margin-bottom:20px;">
-					<!-- 普通觉醒选项 -->
-					<div style="background:linear-gradient(135deg,rgba(102,126,234,0.15),rgba(118,75,162,0.15));border-radius:12px;padding:15px;border:2px solid rgba(102,126,234,0.3);cursor:pointer;transition:all 0.3s;" 
-						 onmouseover="this.style.borderColor='rgba(102,126,234,0.8)';this.style.transform='translateY(-2px)'"
-						 onmouseout="this.style.borderColor='rgba(102,126,234,0.3)';this.style.transform='translateY(0)'"
-						 onclick="selectAwaken('normal')">
-						<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
-							<span style="font-size:1.5rem;">${charData.awakenIcon}</span>
-							<span style="font-size:1.1rem;font-weight:700;color:#667eea;">${charData.awakenName}</span>
-						</div>
-						<div style="font-size:0.85rem;color:var(--text-secondary);">${charData.awakenDesc}</div>
-					</div>
-					
-					<!-- 隐藏觉醒选项 -->
-					<div style="background:linear-gradient(135deg,rgba(253,203,110,0.2),rgba(243,156,18,0.2));border-radius:12px;padding:15px;border:2px dashed rgba(243,156,18,0.5);cursor:pointer;transition:all 0.3s;position:relative;" 
-						 onmouseover="this.style.borderColor='rgba(243,156,18,1)';this.style.transform='translateY(-2px)'"
-						 onmouseout="this.style.borderColor='rgba(243,156,18,0.5)';this.style.transform='translateY(0)'"
-						 onclick="selectAwaken('hidden')">
-						<div style="position:absolute;top:-8px;right:10px;background:linear-gradient(135deg,#f39c12,#e74c3c);color:white;padding:2px 8px;border-radius:10px;font-size:0.65rem;font-weight:600;">⚙️ 隐藏觉醒</div>
-						<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
-							<span style="font-size:1.5rem;">${charData.hiddenAwakenIcon}</span>
-							<span style="font-size:1.1rem;font-weight:700;color:#f39c12;">${charData.hiddenAwakenName}</span>
-						</div>
-						<div style="font-size:0.85rem;color:var(--text-secondary);">${charData.hiddenAwakenDesc}</div>
-					</div>
+				<div class="awaken-options">
+					<button type="button" class="option-row awaken-option" onclick="selectAwaken('normal')">
+						<strong>${charData.awakenIcon} ${charData.awakenName}</strong>
+						<span>${charData.awakenDesc}</span>
+					</button>
+					<button type="button" class="option-row awaken-option secret" onclick="selectAwaken('hidden')">
+						<strong>${charData.hiddenAwakenIcon} ${charData.hiddenAwakenName} <small>隐藏觉醒</small></strong>
+						<span>${charData.hiddenAwakenDesc}</span>
+					</button>
 				</div>
 				
 				<div style="text-align:center;padding:10px;background:var(--light-bg);border-radius:8px;font-size:0.8rem;color:var(--text-secondary);">
@@ -1654,22 +1528,19 @@
 			gameState.hiddenAwakened = true;
 			gameState.hiddenAwakenType = character;
 			
-			let effectName = charData.hiddenAwakenIcon + ' ' + charData.hiddenAwakenName;
-			let effectDesc = charData.hiddenAwakenDesc;
-			let bonusDetails = [];
+			const effectName = charData.hiddenAwakenIcon + ' ' + charData.hiddenAwakenName;
+			const bonusDetails = [];
 			
 			switch (character) {
 				case 'normal': // 勤能补拙
 					gameState.actionLimit = 2;
-					bonusDetails.push('每月行动次数：1 → 2');
-					bonusDetails.push('看论文/打工/想idea/做实验/写论文每月可执行2次');
+					bonusDetails.push('每项行动每月可用次数：1 → 2');
+					bonusDetails.push('看论文、打工、想idea、做实验、写论文都算！');
 					break;
 					
 				case 'genius': // 预见未来热点
 					gameState.noDecay = true;
-					bonusDetails.push('论文idea分数不再每月衰减');
-					bonusDetails.push('论文实验分数不再每月衰减');
-					bonusDetails.push('✨ 论文质量将更加稳定！');
+					bonusDetails.push('论文的idea和实验分数每月不再衰减');
 					break;
 					
 				case 'social': // 师兄师姐救我
@@ -1681,17 +1552,14 @@
 					gameState.hasSeniorHelpSkill = true;
 					gameState.seniorHelpUses = 3;
 					bonusDetails.push(`社交能力 ${oldSocialHidden} → 6`);
-					bonusDetails.push('获得主动技能【师兄师姐救我】');
-					bonusDetails.push('使用后：下次生产论文时科研能力视为 科研+社交');
+					bonusDetails.push('想idea、做实验、写论文三选一。下次执行时，科研加上发动技能时的社交值');
 					bonusDetails.push('⚠️ 前3次免费，之后每次使用社交-1');
 					break;
 
 				case 'rich': // 白手起家术
 					// ★★★ 修改：打工/实习金钱翻倍 ★★★
 					gameState.incomeDoubled = true;
-					bonusDetails.push('后续打工的金钱收入翻倍');
-					bonusDetails.push('后续实习的金钱收入翻倍');
-					bonusDetails.push('💰 白手起家，财富翻倍！');
+					bonusDetails.push('后续打工和实习的金币收入翻倍');
 					break;
 
 				case 'teacher-child': // 导师救我
@@ -1701,8 +1569,7 @@
 					gameState.hasTeacherHelpSkill = true;
 					gameState.teacherHelpUses = 3;
 					bonusDetails.push(`导师好感度 ${oldFavorHidden} → 6`);
-					bonusDetails.push('获得主动技能【导师救我】');
-					bonusDetails.push('使用后：下次生产论文时科研能力视为 科研+好感度');
+					bonusDetails.push('想idea、做实验、写论文三选一。下次执行时，科研加上发动技能时的好感度值');
 					bonusDetails.push('⚠️ 前3次免费，之后每次使用好感度-1');
 					break;
 					
@@ -1713,35 +1580,35 @@
 			}
 			
 			checkResearchUnlock(true);
-			showHiddenAwakenResultModal(effectName, effectDesc, bonusDetails);
+			showHiddenAwakenResultModal(effectName, '', bonusDetails);
 		}
 
 		// ★★★ 新增：孤注一掷属性选择弹窗 ★★★
 		function showAllInChoiceModal() {
 			const currentVal = gameState.research; // 三项相等
-			const transferVal = (currentVal - 1) * 2; // 两项变1后转移的值
+			const targetVal = Math.min(20, currentVal + (currentVal - 1) * 2); // 两项变1后转移的值
 			
 			const html = `
 				<div style="text-align:center;margin-bottom:15px;">
 					<div style="font-size:2.5rem;margin-bottom:10px;">🎯</div>
-					<div style="font-size:1.1rem;font-weight:600;color:#f39c12;margin-bottom:5px;">孤注一掷</div>
+					<div style="font-size:1.1rem;font-weight:600;color:#98500b;margin-bottom:5px;">孤注一掷</div>
 					<div style="font-size:0.85rem;color:var(--text-secondary);">选择你要强化的属性，其他两项将变为1</div>
 				</div>
 				
 				<div style="background:var(--light-bg);border-radius:10px;padding:12px;margin-bottom:15px;text-align:center;">
 					<div style="font-size:0.8rem;color:var(--text-secondary);margin-bottom:5px;">当前属性均为 ${currentVal}</div>
-					<div style="font-size:0.85rem;">选择后：主属性 +${transferVal}，其他两项变为1</div>
+					<div style="font-size:0.85rem;text-wrap:balance;">选择后：主属性 ${currentVal} → ${targetVal}（最多20），其他两项变为1</div>
 				</div>
 				
 				<div style="display:flex;flex-direction:column;gap:10px;">
 					<button class="btn btn-primary" style="width:100%;padding:12px;" onclick="applyAllIn('research')">
-						<i class="fas fa-flask"></i> 强化科研能力 → ${currentVal + transferVal}
+						<i class="fas fa-flask"></i> 强化科研能力 → ${targetVal}
 					</button>
 					<button class="btn btn-success" style="width:100%;padding:12px;" onclick="applyAllIn('social')">
-						<i class="fas fa-users"></i> 强化社交能力 → ${currentVal + transferVal}
+						<i class="fas fa-users"></i> 强化社交能力 → ${targetVal}
 					</button>
 					<button class="btn btn-accent" style="width:100%;padding:12px;" onclick="applyAllIn('favor')">
-						<i class="fas fa-heart"></i> 强化导师好感度 → ${currentVal + transferVal}
+						<i class="fas fa-heart"></i> 强化导师好感度 → ${targetVal}
 					</button>
 				</div>
 			`;
@@ -1791,39 +1658,10 @@
 
 		// ★★★ 新增：显示隐藏觉醒结果弹窗 ★★★
 		function showHiddenAwakenResultModal(effectName, effectDesc, bonusDetails) {
-			const html = `
-				<div style="text-align:center;">
-					<div style="font-size:4rem;margin-bottom:15px;animation:pulse 1s infinite;">⚙️</div>
-					<div style="font-size:1.5rem;font-weight:700;background:linear-gradient(135deg,#f39c12,#e74c3c);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:10px;">
-						隐藏觉醒触发！
-					</div>
-					<div style="font-size:0.95rem;color:var(--text-secondary);margin-bottom:20px;">
-						你发现了不同寻常的道路...
-					</div>
-				</div>
-				
-				<div style="background:linear-gradient(135deg,rgba(253,203,110,0.2),rgba(243,156,18,0.2));border-radius:12px;padding:15px;margin-bottom:15px;border:2px solid rgba(243,156,18,0.5);">
-					<div style="text-align:center;margin-bottom:12px;">
-						<div style="font-size:1.3rem;font-weight:700;color:#f39c12;margin-bottom:5px;">${effectName}</div>
-						<div style="font-size:0.85rem;color:var(--text-secondary);font-style:italic;">${effectDesc}</div>
-					</div>
-					<div style="background:white;border-radius:8px;padding:12px;">
-						<div style="font-size:0.8rem;color:var(--text-secondary);margin-bottom:8px;text-align:center;">⚙️ 觉醒效果 ⚙️</div>
-						<div style="display:flex;flex-direction:column;gap:6px;">
-							${bonusDetails.map(detail => `
-								<div style="display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 12px;background:linear-gradient(135deg,rgba(253,203,110,0.15),rgba(243,156,18,0.15));border-radius:6px;font-size:0.85rem;font-weight:500;color:#d68910;">
-									${detail.startsWith('⚠️') || detail.startsWith('✨') ? '' : '<i class="fas fa-star"></i>'} ${detail}
-								</div>
-							`).join('')}
-						</div>
-					</div>
-				</div>
-				
-				<div style="text-align:center;padding:10px;background:var(--light-bg);border-radius:8px;font-size:0.85rem;">
-					<div style="color:var(--primary-color);font-weight:600;margin-bottom:5px;">📜 开启博士修炼之路</div>
-					<div style="color:var(--text-secondary);">博士毕业要求：科研分 ≥ 7</div>
-				</div>
-			`;
+			const html = renderAwakeningOutcome({
+				variant: 'hidden', icon: '⚙️', title: '隐藏觉醒触发！', intro: '你发现了不同寻常的道路...',
+				effectName, effectDesc, bonusDetails, goal: '开启博士修炼之路'
+			});
 			
 			showModal('⚙️ 隐藏觉醒', html, [
 				{ text: '🎯 踏上独特之路', class: 'btn-warning', action: () => {
@@ -1874,7 +1712,7 @@
 						bonusDetails.push(`科研能力 +${researchGain}`);
 						bonusDetails.push(`科研能力上限 +${maxGain}（现为${gameState.researchMax}）`);
 					} else {
-						bonusDetails.push('暂无A类/S类/B类论文，继续努力！');
+						bonusDetails.push(bPaperCount_genius > 0 ? `暂无A类或S类论文，B类已有${bPaperCount_genius}篇，满3篇才折算1篇A类。` : '暂无A类/S类/B类论文，继续努力！');
 					}
 					break;
 					
@@ -1987,9 +1825,9 @@
 					gameState.research = Math.min(gameState.researchMax || 20, gameState.research * 2);
 					gameState.social = Math.min(gameState.socialMax || 20, gameState.social * 2);
 					gameState.favor = Math.min(gameState.favorMax || 20, gameState.favor * 2);
-					bonusDetails.push(`科研能力 ${oldR} → ${gameState.research} (×2)`);
-					bonusDetails.push(`社交能力 ${oldS} → ${gameState.social} (×2)`);
-					bonusDetails.push(`导师好感度 ${oldF} → ${gameState.favor} (×2)`);
+					bonusDetails.push(`科研能力 ${oldR} → ${gameState.research}${gameState.research < oldR * 2 ? '（达上限）' : '（×2）'}`);
+					bonusDetails.push(`社交能力 ${oldS} → ${gameState.social}${gameState.social < oldS * 2 ? '（达上限）' : '（×2）'}`);
+					bonusDetails.push(`导师好感度 ${oldF} → ${gameState.favor}${gameState.favor < oldF * 2 ? '（达上限）' : '（×2）'}`);
 					break;
 			}
 
@@ -1997,52 +1835,10 @@
 			checkSocialUnlock();
 			checkResearchUnlock(true);
 			
-			const html = `
-				<div style="text-align:center;">
-					<div style="font-size:4rem;margin-bottom:15px;animation:pulse 1s infinite;">⚡</div>
-					<div style="font-size:1.5rem;font-weight:700;background:linear-gradient(135deg,#667eea,#764ba2);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:10px;">
-						渡劫成功！
-					</div>
-					<div style="font-size:0.95rem;color:var(--text-secondary);margin-bottom:20px;">
-						恭喜突破硕士境界，晋升博士修炼者！
-					</div>
-				</div>
-				
-				<div style="background:linear-gradient(135deg,rgba(102,126,234,0.15),rgba(118,75,162,0.15));border-radius:12px;padding:15px;margin-bottom:15px;border:2px solid rgba(102,126,234,0.3);">
-					<div style="text-align:center;margin-bottom:12px;">
-						<div style="font-size:1.3rem;font-weight:700;color:#667eea;margin-bottom:5px;">${effectName}</div>
-						<div style="font-size:0.85rem;color:var(--text-secondary);font-style:italic;">${effectDesc}</div>
-					</div>
-					<div style="background:white;border-radius:8px;padding:12px;">
-						<div style="font-size:0.8rem;color:var(--text-secondary);margin-bottom:8px;text-align:center;">✨ 获得加成 ✨</div>
-						<div style="display:flex;flex-direction:column;gap:6px;">
-							${bonusDetails.map(detail => `
-								<div style="display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 12px;background:linear-gradient(135deg,rgba(0,184,148,0.1),rgba(85,239,196,0.1));border-radius:6px;font-size:0.9rem;font-weight:500;color:var(--success-color);">
-									<i class="fas fa-arrow-up"></i> ${detail}
-								</div>
-							`).join('')}
-						</div>
-					</div>
-				</div>
-				
-				<div style="text-align:center;padding:10px;background:var(--light-bg);border-radius:8px;font-size:0.85rem;">
-					<div style="color:var(--primary-color);font-weight:600;margin-bottom:5px;">📜 新的修炼目标</div>
-					<div style="color:var(--text-secondary);">博士毕业要求：科研分 ≥ 7</div>
-					<div style="color:var(--text-secondary);">修炼年限：5年</div>
-				</div>
-			`;
-			
-			if (!document.getElementById('tribulation-style')) {
-				const style = document.createElement('style');
-				style.id = 'tribulation-style';
-				style.textContent = `
-					@keyframes pulse {
-						0%, 100% { transform: scale(1); opacity: 1; }
-						50% { transform: scale(1.1); opacity: 0.8; }
-					}
-				`;
-				document.head.appendChild(style);
-			}
+			const html = renderAwakeningOutcome({
+				variant: 'normal', icon: '⚡', title: '渡劫成功！', intro: '恭喜突破硕士境界，晋升博士修炼者！',
+				effectName, effectDesc, bonusDetails, goal: '新的修炼目标'
+			});
 			
 			showModal('⚡ 转博渡劫', html, [
 				{ text: '🎯 开启博士修炼之路', class: 'btn-primary', action: () => {

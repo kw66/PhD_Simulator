@@ -396,7 +396,7 @@
 			}
 		}
 
-		// 记录开局次数，供首页“今日游玩”统计使用
+		// 记录开局次数，供首页“今日开局”统计使用
 		async function recordGameStart() {
 			if (!window.supabaseClient) {
 				console.warn('⚠️ recordGameStart: window.supabaseClient 未初始化，跳过记录');
@@ -423,7 +423,7 @@
 				return cached;
 			}
 
-			if (!window.supabaseClient) return { pv: 0, uv: 0 };
+			if (!window.supabaseClient) return visitStatsCache;
 
 			try {
 				// 优先使用 RPC 函数一次获取多个计数器
@@ -469,7 +469,7 @@
 				return result;
 			} catch (e) {
 				console.error('获取访问统计失败:', e);
-				return visitStatsCache || { pv: 0, uv: 0 };
+				return visitStatsCache;
 			}
 		}
 
@@ -563,7 +563,7 @@
 				return cached;
 			}
 			
-			if (!window.supabaseClient) return 0;
+			if (!window.supabaseClient) return null;
 
 			try {
 				const { count, error } = await window.supabaseClient
@@ -581,7 +581,7 @@
 			} catch (e) {
 				console.error('获取游戏总数失败:', e);
 				// 失败时不缓存
-				return 0;
+				return null;
 			}
 		}
 		// ==================== 统计 Fallback 函数 (修复报错) ====================
@@ -737,30 +737,10 @@
 				return;
 			}
 
-			const playerRecords = getPlayerAchievements();
-			// 合并正位和逆位的玩家记录
-			const playerEndingsNormal = playerRecords.endings.normal || new Set();
-			const playerEndingsReversed = playerRecords.endings.reversed || new Set();
-			const playerAchievementsNormal = playerRecords.achievements.normal || new Set();
-			const playerAchievementsReversed = playerRecords.achievements.reversed || new Set();
-
-			// 合并为一个Set
-			const playerEndingsSet = new Set();
-			const addToSet = (set, items) => {
-				if (items instanceof Set) {
-					items.forEach(item => set.add(item));
-				} else if (Array.isArray(items)) {
-					items.forEach(item => set.add(item));
-				}
-			};
-			addToSet(playerEndingsSet, playerEndingsNormal);
-			addToSet(playerEndingsSet, playerEndingsReversed);
-
-			const playerAchievementsSet = new Set();
-			addToSet(playerAchievementsSet, playerAchievementsNormal);
-			addToSet(playerAchievementsSet, playerAchievementsReversed);
-
-			const totalGames = modeStats.totalGames || 0;
+			const { endings, achievements } = getPlayerAchievements();
+			const playerEndingsSet = new Set([...endings.normal, ...endings.reversed]);
+			const playerAchievementsSet = new Set([...achievements.normal, ...achievements.reversed]);
+			const totalGames = modeStats?.totalGames || 0;
 			
 			// ==================== 渲染结局统计（按完成率排序）====================
 			// 统计合并后显示所有结局
@@ -768,126 +748,77 @@
 			
 			// 构建结局数据数组
 			const endingEntries = endingsToShow.map(([type, name]) => {
-				const count = modeStats.endings[type] || 0;
+				const count = modeStats?.endings?.[type] || 0;
 				const percent = totalGames > 0 ? (count / totalGames) * 100 : 0;
-				const isAchieved = playerEndingsSet instanceof Set 
-					? playerEndingsSet.has(type) 
-					: (Array.isArray(playerEndingsSet) && playerEndingsSet.includes(type));
+				const isAchieved = playerEndingsSet.has(type);
 				return { type, name, count, percent, isAchieved };
 			});
 			
 			// 按百分比从高到低排序
 			endingEntries.sort((a, b) => b.percent - a.percent);
 			
-			// 分离已达成和未达成
-			const achievedEndingsSorted = endingEntries.filter(e => e.isAchieved);
-			const unachievedEndingsSorted = endingEntries.filter(e => !e.isAchieved);
-			
-			let achievedEndingsHtml = achievedEndingsSorted.map(e => {
-				// ★★★ 修复：真实结局或<1%的结局都显示人数 ★★★
-				const isTrueEnding = e.type === 'true_phd' || e.type === 'true_devotion' || e.type === 'true_life';
-				const isLowPercent = e.percent < 1 && e.count > 0;
-				const displayText = (isTrueEnding || isLowPercent)
-					? `${e.name} <strong>${e.percent.toFixed(1)}% (${e.count}人)</strong>`
-					: `${e.name} <strong>${e.percent.toFixed(1)}%</strong>`;
-				return `
-					<span class="stats-tag ending-tag"
-						  onclick="showSingleEndingRequirement('${e.type}')"
-						  style="cursor:pointer;">
-						${displayText}
-					</span>
-				`;
-			}).join('');
-
-			let unachievedEndingsHtml = unachievedEndingsSorted.map(e => {
-				// ★★★ 修复：真实结局或<1%的结局都显示人数 ★★★
-				const isTrueEnding = e.type === 'true_phd' || e.type === 'true_devotion' || e.type === 'true_life';
-				const isLowPercent = e.percent < 1 && e.count > 0;
-				const displayText = (isTrueEnding || isLowPercent)
-					? `${e.name} <strong>${e.percent.toFixed(1)}% (${e.count}人)</strong>`
-					: `${e.name} <strong>${e.percent.toFixed(1)}%</strong>`;
-				return `
-					<span class="stats-tag ending-tag"
-						  onclick="showSingleEndingRequirement('${e.type}')"
-						  style="cursor:pointer;opacity:0.5;">
-						${displayText}
-					</span>
-				`;
-			}).join('');
-			
-			let endingHtml = '';
-			if (achievedEndingsHtml) {
-				endingHtml += `
-					<div style="margin-bottom:8px;">
-						<div style="font-size:0.7rem;color:var(--success-color);margin-bottom:4px;">✓ 玩家已达成结局（全球结局比率）</div>
-						<div style="display:flex;flex-wrap:wrap;gap:4px;">${achievedEndingsHtml}</div>
-					</div>`;
+			// 已达成的条目在前，保留完成率顺序和原来的详情入口。
+			function renderRecords(container, entries, type, ratioLabel) {
+				const isEnding = type === '结局';
+				container.replaceChildren();
+				for (const achieved of [true, false]) {
+					const group = entries.filter(entry => entry.isAchieved === achieved);
+					if (!group.length) continue;
+					const section = document.createElement('section');
+					section.className = 'record-section' + (achieved ? ' completed' : '');
+					const heading = document.createElement('h4');
+					heading.textContent = `${achieved ? '✓ 已达成' : '未达成'}${type} · ${group.length}`;
+					const label = document.createElement('small');
+					label.textContent = totalGames > 0 ? ratioLabel : '点击查看条件';
+					heading.append(label);
+					const list = document.createElement('div');
+					list.className = 'record-list';
+					for (const entry of group) {
+						const button = document.createElement('button');
+						button.type = 'button';
+						button.className = isEnding ? 'stats-tag ending-tag' : 'stats-tag';
+						button.onclick = () => isEnding ? showSingleEndingRequirement(entry.type) : showSingleAchievementRequirement(entry.ach);
+						const name = document.createElement('span');
+						const title = isEnding ? entry.name : entry.ach;
+						const space = title.indexOf(' ');
+						name.className = 'record-name';
+						if (space > 0) {
+							const icon = document.createElement('span');
+							icon.className = 'record-icon';
+							icon.textContent = title.slice(0, space);
+							name.append(icon, title.slice(space));
+						} else {
+							name.textContent = title;
+						}
+						button.append(name);
+						if (totalGames > 0) {
+							const value = document.createElement('strong');
+							value.textContent = entry.count && entry.percent < 0.05 ? '<0.1%' : `${entry.percent.toFixed(1)}%`;
+							button.append(value);
+						}
+						list.append(button);
+					}
+					section.append(heading, list);
+					container.append(section);
+				}
+				if (!entries.length) container.textContent = '暂无数据';
 			}
-			if (unachievedEndingsHtml) {
-				endingHtml += `
-					<div>
-						<div style="font-size:0.7rem;color:var(--text-secondary);margin-bottom:4px;">○ 玩家未达成结局（全球结局比率）</div>
-						<div style="display:flex;flex-wrap:wrap;gap:4px;">${unachievedEndingsHtml}</div>
-					</div>`;
-			}
-			if (!endingHtml) {
-				endingHtml = '<span style="color:var(--text-secondary);font-size:0.75rem;">暂无数据</span>';
-			}
-			endingContainer.innerHTML = endingHtml;
+			renderRecords(endingContainer, endingEntries, '结局', '全球结局占比');
 			
 			// ==================== 渲染成就统计（按玩家达成率排序）====================
 			// ★★★ 修改：使用UV（玩家人数）作为分母，而非总局数 ★★★
 			const achievementDenominator = uvCount > 0 ? uvCount : totalGames;
 			const achievementEntries = ALL_ACHIEVEMENTS.map(ach => {
-				const count = modeStats.achievements[ach] || 0;
+				const count = modeStats?.achievements?.[ach] || 0;
 				const percent = achievementDenominator > 0 ? (count / achievementDenominator) * 100 : 0;
-				const isAchieved = playerAchievementsSet instanceof Set 
-					? playerAchievementsSet.has(ach) 
-					: (Array.isArray(playerAchievementsSet) && playerAchievementsSet.includes(ach));
+				const isAchieved = playerAchievementsSet.has(ach);
 				return { ach, count, percent, isAchieved };
 			});
 			
 			// 按百分比从高到低排序
 			achievementEntries.sort((a, b) => b.percent - a.percent);
 			
-			const achievedAchSorted = achievementEntries.filter(a => a.isAchieved);
-			const unachievedAchSorted = achievementEntries.filter(a => !a.isAchieved);
-			
-			let achievedAchHtml = achievedAchSorted.map(a => `
-				<span class="stats-tag" 
-					  onclick="showSingleAchievementRequirement('${a.ach}')" 
-					  style="cursor:pointer;">
-					${a.ach} <strong>${a.percent.toFixed(1)}%</strong>
-				</span>
-			`).join('');
-			
-			let unachievedAchHtml = unachievedAchSorted.map(a => `
-				<span class="stats-tag" 
-					  onclick="showSingleAchievementRequirement('${a.ach}')" 
-					  style="cursor:pointer;opacity:0.5;">
-					${a.ach} <strong>${a.percent.toFixed(1)}%</strong>
-				</span>
-			`).join('');
-			
-			let achievementHtml = '';
-			if (achievedAchHtml) {
-				achievementHtml += `
-					<div style="margin-bottom:8px;">
-						<div style="font-size:0.7rem;color:var(--success-color);margin-bottom:4px;">✓ 玩家已达成成就（全球玩家达成率）</div>
-						<div style="display:flex;flex-wrap:wrap;gap:4px;">${achievedAchHtml}</div>
-					</div>`;
-			}
-			if (unachievedAchHtml) {
-				achievementHtml += `
-					<div>
-						<div style="font-size:0.7rem;color:var(--text-secondary);margin-bottom:4px;">○ 玩家未达成成就（全球玩家达成率）</div>
-						<div style="display:flex;flex-wrap:wrap;gap:4px;">${unachievedAchHtml}</div>
-					</div>`;
-			}
-			if (!achievementHtml) {
-				achievementHtml = '<span style="color:var(--text-secondary);font-size:0.75rem;">暂无数据</span>';
-			}
-			achievementContainer.innerHTML = achievementHtml;
+			renderRecords(achievementContainer, achievementEntries, '成就', uvCount > 0 ? '全球玩家达成率' : '按记录局数估算');
 		}
 
 		// ==================== 简化后：直接使用预计算的难度数据 ====================
@@ -977,25 +908,14 @@
                 return '<span class="no-data">数据不足</span>';
             }
 
-            // 内部值1-12对应显示0.5-6颗星
-            // stars=1 → 0.5星, stars=2 → 1星, ..., stars=12 → 6星
-            let html = '';
-            const fullStars = Math.floor(stars / 2);
-            const halfStar = stars % 2 === 1;
-            const emptyStars = 6 - fullStars - (halfStar ? 1 : 0);
-
-            for (let i = 0; i < fullStars; i++) {
-                html += '<i class="fas fa-star"></i>';
-            }
-            if (halfStar) {
-                // 使用半星图标
-                html += '<i class="fas fa-star-half-alt"></i>';
-            }
-            for (let i = 0; i < emptyStars; i++) {
-                html += '<i class="far fa-star"></i>';
-            }
-
-            return html;
+            // 半星为单位。使用页面内的星形图标，断网打开也能看清难度。
+            const rating = Number(stars) / 2;
+            const row = Array.from({ length: 6 }, (_, i) =>
+                `<use href="#icon-star" x="${i * 24}" width="24" height="24"/>`).join('');
+            return `<svg class="rating-stars" viewBox="0 0 144 24" role="img" aria-label="难度 ${rating} 星，满星 6 星">
+                <g fill="none" opacity=".55">${row}</g>
+                <svg width="${rating * 24}" height="24" overflow="hidden" fill="currentColor">${row}</svg>
+            </svg>`;
         }
 
         function getDifficultyBadge(stars) {
@@ -1011,6 +931,22 @@
 		// ★★★ 新增：存储全局UV计数，用于成就达成率计算 ★★★
 		let globalUVCount = 0;
 
+		let homeStats = null;
+
+		function renderHomeRecords() {
+			renderModeStats('combined', homeStats, document.getElementById('normal-ending-stats'),
+				document.getElementById('normal-achievement-stats'), globalUVCount);
+		}
+
+		function showLocalRecords() {
+			homeStats = null;
+			const loading = document.getElementById('stats-loading');
+			loading.style.display = 'block';
+			loading.innerHTML = `<span>全球统计暂不可用，以下是本机记录。</span>
+				<button type="button" class="btn btn-info" onclick="retryLoadStats()">重试</button>`;
+			renderHomeRecords();
+		}
+
 		async function loadGlobalStatsDisplay() {
 			const section = document.getElementById('stats-section');
 			const loading = document.getElementById('stats-loading');
@@ -1018,76 +954,34 @@
 
 			section.style.display = 'block';
 			loading.style.display = 'block';
-			content.style.display = 'none';
+			loading.textContent = '正在加载全球统计…';
+			// 已知的个人进度无需等待统计服务，离线时仍可查看所有达成条件。
+			renderHomeRecords();
+			content.style.display = 'block';
 
-			// 第1步：快速加载总数
-			Promise.all([
-				getVisitStats(),
-				getTotalGamesCount()
-			]).then(([visitStats, totalGames]) => {
-				const pvEl = document.getElementById('busuanzi_value_site_pv');
-				const uvEl = document.getElementById('busuanzi_value_site_uv');
-				const gamesEl = document.getElementById('total-games-value');
-
-				if (pvEl) pvEl.textContent = visitStats.pv || 0;
-				if (uvEl) uvEl.textContent = visitStats.uv || 0;
-				if (gamesEl) gamesEl.textContent = totalGames;
-
-				// ★★★ 存储UV用于成就统计 ★★★
-				globalUVCount = visitStats.uv || 0;
-			}).catch(e => {
-				console.error('加载访问统计失败:', e);
+			updateHeaderTotalStats().then(uv => {
+				globalUVCount = uv;
+				if (homeStats && globalUVCount) renderHomeRecords();
 			});
 
 			// 第2步：加载详细统计
 			setTimeout(async () => {
 				try {
-					if (!window.supabaseClient) {
-						loading.innerHTML = `
-							<span style="color:var(--text-secondary);font-size:0.8rem;">📊 统计服务暂不可用</span>
-							<button class="btn btn-info" style="margin-left:10px;padding:3px 8px;font-size:0.7rem;" onclick="retryLoadStats()">
-								<i class="fas fa-redo"></i> 重试
-							</button>
-						`;
-						return;
-					}
+					if (!window.supabaseClient) return showLocalRecords();
 
 					loading.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 正在加载详细统计...';
 
 					const stats = await getGlobalStats();
 
-					if (!stats) {
-						// ★★★ 加载失败时显示重试按钮 ★★★
-						loading.innerHTML = `
-							<span style="color:var(--warning-color);font-size:0.8rem;">⚠️ 统计加载失败</span>
-							<button class="btn btn-info" style="margin-left:10px;padding:3px 8px;font-size:0.7rem;" onclick="retryLoadStats()">
-								<i class="fas fa-redo"></i> 重试
-							</button>
-						`;
-						return;
-					}
+					if (!stats) return showLocalRecords();
 
 					characterDifficultyData = calculateCharacterDifficulty(stats);
 
 					loading.style.display = 'none';
 					content.style.display = 'block';
 
-					// ★★★ 修改：合并正位和逆位统计 ★★★
-					const mergedStats = mergeModeStats(stats);
-
-					// 使用normal容器显示合并后的数据
-					const normalEndingEl = document.getElementById('normal-ending-stats');
-					const normalAchEl = document.getElementById('normal-achievement-stats');
-
-					if (normalEndingEl && normalAchEl) {
-						renderModeStats('combined', mergedStats, normalEndingEl, normalAchEl, globalUVCount);
-					}
-
-					// 显示normal区域，隐藏reversed区域
-					const normalSection = document.getElementById('normal-stats-section');
-					const reversedSection = document.getElementById('reversed-stats-section');
-					if (normalSection) normalSection.style.display = 'block';
-					if (reversedSection) reversedSection.style.display = 'none';
+					homeStats = mergeModeStats(stats);
+					renderHomeRecords();
 
 					renderCharacterGrid();
 					
@@ -1101,12 +995,7 @@
 					
 				} catch (e) {
 					console.error('加载统计失败:', e);
-					loading.innerHTML = `
-						<span style="color:var(--warning-color);font-size:0.8rem;">⚠️ 加载失败: ${e.message || '未知错误'}</span>
-						<button class="btn btn-info" style="margin-left:10px;padding:3px 8px;font-size:0.7rem;" onclick="retryLoadStats()">
-							<i class="fas fa-redo"></i> 重试
-						</button>
-					`;
+					showLocalRecords();
 				}
 			}, 100);
 		}
@@ -1259,12 +1148,13 @@
 		// 生成玩家统计HTML（用于多处显示）
 		function renderPlayerStatsHTML(style = 'default') {
 			const stats = getPlayerStats();
+			const countHint = '正位和逆位分开统计，同一模式的毕业结局重复达成只记一种';
 
 			if (style === 'compact') {
 				// 紧凑样式（已弃用）
 				return `
 					<div class="player-stats-compact">
-						<span class="ps-item">✅ ${stats.clearCount}/${stats.totalGames}通关</span>
+						<span class="ps-item" title="${countHint}">✅ ${stats.totalGames}局 · 毕业${stats.clearCount}种</span>
 						<span class="ps-item">🏆 ${stats.totalAchievements}/${stats.maxAchievements}成就</span>
 						<span class="ps-item">👤 ${stats.totalClearedCharacters}/13角色</span>
 					</div>
@@ -1274,7 +1164,7 @@
 				return `
 					<div class="player-stats-poster">
 						<div class="psp-row">
-							<span class="psp-item">✅ ${stats.clearCount}/${stats.totalGames}通关</span>
+							<span class="psp-item" title="${countHint}">✅ ${stats.totalGames}局 · 毕业${stats.clearCount}种</span>
 							<span class="psp-item">🏆 ${stats.totalAchievements}/${stats.maxAchievements}成就</span>
 							<span class="psp-item">👤 ${stats.totalClearedCharacters}/13角色</span>
 						</div>
@@ -1287,8 +1177,8 @@
 						<div class="psb-title">📊 我的游戏记录</div>
 						<div class="psb-items">
 							<div class="psb-item">
-								<div class="psb-value">${stats.clearCount}/${stats.totalGames}</div>
-								<div class="psb-label">通关数</div>
+								<div class="psb-value" title="${countHint}">${stats.totalGames}局 · ${stats.clearCount}种</div>
+								<div class="psb-label">毕业结局</div>
 							</div>
 							<div class="psb-item">
 								<div class="psb-value">${stats.totalAchievements}/${stats.maxAchievements}</div>
@@ -1306,7 +1196,7 @@
 				return `
 					<div class="player-stats-box">
 						<div class="ps-row">
-							<span class="ps-item"><i class="fas fa-check-circle"></i> 通关数 <strong>${stats.clearCount}/${stats.totalGames}</strong></span>
+							<span class="ps-item" title="${countHint}"><i class="fas fa-check-circle"></i> <strong>${stats.totalGames}</strong>局 · 毕业<strong>${stats.clearCount}</strong>种</span>
 							<span class="ps-item"><i class="fas fa-trophy"></i> 总成就 <strong>${stats.totalAchievements}/${stats.maxAchievements}</strong></span>
 							<span class="ps-item"><i class="fas fa-user-check"></i> 通关角色 <strong>${stats.totalClearedCharacters}/13</strong></span>
 						</div>
@@ -1315,32 +1205,21 @@
 			}
 		}
 
-		// ★★★ 新增：仅更新首页顶部的总数统计（不触发懒加载部分）★★★
+		// 区分查询失败和真实的 0，保留有效的本地缓存。
+		function setHomeCounter(id, value) {
+			const el = document.getElementById(id);
+			if (!el) return;
+			el.textContent = value ?? '—';
+			if (value == null) el.title = '统计暂不可用';
+			else el.removeAttribute('title');
+		}
+
 		async function updateHeaderTotalStats() {
-			try {
-				// 获取总访问统计
-				const visitStats = await getVisitStats();
-				const totalGames = await getTotalGamesCount();
-
-				const pvEl = document.getElementById('busuanzi_value_site_pv');
-				const uvEl = document.getElementById('busuanzi_value_site_uv');
-				const gamesEl = document.getElementById('total-games-value');
-
-				if (pvEl) pvEl.textContent = visitStats.pv || 0;
-				if (uvEl) uvEl.textContent = visitStats.uv || 0;
-				if (gamesEl) gamesEl.textContent = totalGames || 0;
-
-				console.log('✅ 首页顶部总数统计已更新');
-			} catch (e) {
-				console.error('更新首页统计失败:', e);
-				// 失败时显示0而不是-
-				const pvEl = document.getElementById('busuanzi_value_site_pv');
-				const uvEl = document.getElementById('busuanzi_value_site_uv');
-				const gamesEl = document.getElementById('total-games-value');
-				if (pvEl) pvEl.textContent = '0';
-				if (uvEl) uvEl.textContent = '0';
-				if (gamesEl) gamesEl.textContent = '0';
-			}
+			const [visits, games] = await Promise.allSettled([getVisitStats(), getTotalGamesCount()]);
+			setHomeCounter('busuanzi_value_site_pv', visits.value?.pv);
+			setHomeCounter('busuanzi_value_site_uv', visits.value?.uv);
+			setHomeCounter('total-games-value', games.value);
+			return visits.value?.uv ?? 0;
 		}
 
 		// ★★★ 新增：根据成就稀有度计算奖励成就币 ★★★

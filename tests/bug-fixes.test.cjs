@@ -69,11 +69,11 @@ test('discounted SAN and Greed spending recovery remain usable',async()=>{
  const page=await pageFor();
  await fixture(page,{san:1,subscriptions:{gemini:true}});
  await page.locator('#btn-idea').click();
- await page.locator('#modal [onclick*="paperSelectCallback"]').click();
+ assert.equal(await page.locator('#modal-overlay.active').count(),0);
  assert.deepEqual(await page.evaluate(()=>[gameState.actionCount,gameState.gold,gameState.san]),[1,28,0]);
  await fixture(page,{character:'rich',isReversed:true,reversedAwakened:true,san:0,goldSpentTotal:4,subscriptions:{gemini:true}});
  await page.locator('#btn-idea').click();
- await page.locator('#modal [onclick*="paperSelectCallback"]').click();
+ assert.equal(await page.locator('#modal-overlay.active').count(),0);
  assert.equal(await page.evaluate(()=>gameState.actionCount),1);
  assert.equal(await page.evaluate(()=>gameState.gold),28);
  await page.close();
@@ -99,3 +99,93 @@ test('decay floor and old-save continuation preserve gameplay',async()=>{
  await fresh.close();await page.close();
 });
 
+
+test('advisor salaries pay whole coins on schedule and annual growth unlocks slots once',async()=>{
+ const page=await pageFor();
+ await fixture(page);
+ const paid=await page.evaluate(()=>Object.keys(ADVISOR_TYPES).map(advisorType=>{
+  gameState.relationships=[{type:'advisor',advisorType}];
+  return ['master','phd'].map(degree=>Array.from({length:12},(_,i)=>{
+   gameState.month=i+1;
+   return getAdvisorSalary(degree);
+  }));
+ }));
+ assert.deepEqual(paid.map(row=>row.map(months=>months.reduce((a,b)=>a+b,0))),
+  [[21,42],[18,39],[15,36],[12,33],[12,30]]);
+ assert.deepEqual(paid[0][0].slice(0,4),[1,2,2,2]);
+ assert.deepEqual(paid[1][0].slice(0,4),[1,2,1,2]);
+ assert.deepEqual(paid[2][0].slice(0,4),[1,1,1,2]);
+ assert.ok(paid.flat(2).every(Number.isInteger));
+
+ for(const [character,year,expected] of [
+  ['genius',1,[6,5,5,2,2]],['social',1,[5,6,5,1,3]],['teacher-child',1,[5,5,6,1,2]],
+  ['chosen',1,[5,5,5,1,2]],['chosen',2,[6,6,6,2,3]]
+ ]){
+  await fixture(page,{character,year,month:12,totalMonths:year*12-1,research:5,social:5,favor:5,
+   paperSlots:1,paperSlotsUnlocked:1,relationshipSlotsUnlocked:2,relationships:[]});
+  const result=await page.evaluate(()=>{
+   nextMonth();
+   const {year,month,research,social,favor,paperSlots,relationshipSlotsUnlocked}=gameState;
+   return [year,month,research,social,favor,paperSlots,relationshipSlotsUnlocked];
+  });
+  assert.deepEqual(result,[year+1,1,...expected],character);
+ }
+ await page.close();
+});
+
+test('the only eligible draft is selected by slot and submission dates cross years',async()=>{
+ const page=await pageFor();
+ await fixture(page,{year:2,month:9,totalMonths:20,papers:[
+  {title:'Waiting',ideaScore:3,expScore:4,writeScore:3,reviewing:true,reviewMonths:1,submittedGrade:'C'},
+  {title:'Draft',ideaScore:8,expScore:0,writeScore:0,reviewing:false},null,null]});
+ await page.locator('#btn-experiment').click();
+ assert.deepEqual(await page.evaluate(()=>[gameState.actionCount,gameState.papers[0].expScore,
+  gameState.papers[1].expScore>0,!!document.querySelector('#modal-overlay.active')]),[1,4,true,false]);
+ assert.match(await page.locator('.review-date').innerText(),/第3年1月/);
+ assert.deepEqual(await page.evaluate(()=>getUpcomingEvents().filter(e=>e.name.includes('审稿')).map(e=>e.month)),[1]);
+ for(const month of [9,10]){
+  await page.evaluate(month=>{Object.assign(gameState,{year:3,month,totalMonths:23+month});renderPaperSlots()},month);
+  assert.equal(await page.locator('.review-warning').count(),month===9?0:1);
+ }
+ await page.close();
+});
+
+test('year 4 assignment follows reviews and only joins after confirmation',async()=>{
+ const page=await pageFor();
+ for(const withReview of [false,true]){
+  await fixture(page,{degree:'phd',maxYears:5,year:4,month:2,totalMonths:37,relationships:[]});
+  await page.evaluate(withReview=>{
+   if(withReview){
+    submitPaper(0,'C');
+    Object.assign(gameState.papers[0],{reviewMonths:1,submittedScore:3,submittedIdeaScore:1,submittedExpScore:1,submittedWriteScore:1});
+   }
+   nextMonth();
+  },withReview);
+  if(withReview)await page.getByRole('button',{name:'关闭',exact:true}).click();
+  await page.locator('.junior-option').first().click();
+  assert.equal(await page.evaluate(()=>gameState.relationships.length),0);
+  await page.getByRole('button',{name:withReview?/加入关系网/:/暂不添加/}).click();
+  assert.deepEqual(await page.evaluate(()=>gameState.relationships.map(r=>r.type)),withReview?['junior']:[]);
+ }
+ await page.close();
+});
+
+test('December counts a just-accepted paper before the transfer decision',async()=>{
+ const page=await pageFor();
+ const options={year:2,month:11,totalMonths:22,totalScore:1,relationships:[]};
+ await fixture(page,options);
+ await page.evaluate(()=>nextMonth());
+ assert.match(await page.locator('#modal-overlay.active #modal-title').textContent(),/转博未达标/);
+ await fixture(page,options);
+ await page.evaluate(()=>{
+  Object.assign(gameState.papers[0],{ideaScore:90,expScore:90,writeScore:90});
+  submitPaper(0,'C');
+  gameState.papers[0].reviewMonths=1;
+  nextMonth();
+ });
+ await page.getByRole('button',{name:'关闭',exact:true}).click();
+ await page.getByRole('button',{name:/代参加/}).click();
+ await page.getByRole('button',{name:/转为博士/}).click();
+ assert.deepEqual(await page.evaluate(()=>[gameState.totalScore,gameState.degree,gameState.maxYears]),[2,'phd',5]);
+ await page.close();
+});

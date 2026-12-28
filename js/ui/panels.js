@@ -18,7 +18,7 @@
 			console.log('🔧 启用滚轮滚动修复');
 
 			document.addEventListener('wheel', function(e) {
-				if (e.defaultPrevented) return;
+				if (e.defaultPrevented || document.querySelector('#modal-overlay.active, #career-summary-container')) return;
 
 				let target = e.target;
 				while (target && target !== document.body && target !== document.documentElement) {
@@ -67,116 +67,40 @@
 			localStorage.setItem('graduateSimulator_collapseStates', JSON.stringify(collapseStates));
 		}
 
-		// 切换折叠状态
-		function toggleCollapse(panelId) {
-			const content = document.getElementById(`${panelId}-content`);
-			const icon = document.getElementById(`${panelId}-collapse-icon`);
-			const panel = document.getElementById(panelId);
-			
-			if (!content) {
-				console.warn(`找不到面板内容: ${panelId}-content`);
-				return;
+		// 只折叠有展开入口的面板，避免旧设置把行动按钮留在空白卡片里。
+		const collapsiblePanels = ['research-panel', 'log-panel', 'buff-panel', 'workstation-panel', 'relationship-panel'];
+
+		function renderPanelCollapse(panelId) {
+			const collapsed = !!collapseStates[panelId];
+			document.getElementById(panelId)?.classList.toggle('panel-collapsed', collapsed);
+			const content = document.getElementById(panelId + '-content');
+			if (content) {
+				content.classList.toggle('collapsed', collapsed);
+				content.inert = collapsed;
 			}
-			
-			const isCollapsed = content.classList.toggle('collapsed');
-			collapseStates[panelId] = isCollapsed;
-			
-			// 更新图标
-			if (icon) {
-				icon.classList.toggle('rotated', isCollapsed);
-			}
-			
-			// 更新面板样式
-			if (panel) {
-				panel.classList.toggle('panel-collapsed', isCollapsed);
-			}
-			
-			saveCollapseStates();
+			const icon = document.getElementById(panelId + '-collapse-icon');
+			icon?.classList.toggle('rotated', collapsed);
+			icon?.closest('button')?.setAttribute('aria-expanded', String(!collapsed));
 		}
 
-		// 应用保存的折叠状态
 		function applyCollapseStates() {
-			for (const [panelId, isCollapsed] of Object.entries(collapseStates)) {
-				const content = document.getElementById(`${panelId}-content`);
-				const icon = document.getElementById(`${panelId}-collapse-icon`);
-				const panel = document.getElementById(panelId);
-				
-				if (content && isCollapsed) {
-					content.classList.add('collapsed');
-					if (icon) {
-						icon.classList.add('rotated');
-					}
-					if (panel) {
-						panel.classList.add('panel-collapsed');
-					}
-				}
-			}
+			collapsiblePanels.forEach(renderPanelCollapse);
+			const allCollapsed = collapsiblePanels.every(id => collapseStates[id]);
+			document.getElementById('collapse-all-btn-text').textContent = allCollapsed ? '展开全部' : '收起全部';
+			document.getElementById('collapse-all-btn-icon').className = allCollapsed ? 'fas fa-expand-alt' : 'fas fa-compress-alt';
 		}
 
-		// 展开所有面板
-		function expandAllPanels() {
-			const panelIds = ['graduation-panel', 'attributes-panel', 'research-panel',
-							  'log-panel', 'buff-panel', 'action-panel', 'workstation-panel', 'relationship-panel'];
-			
-			panelIds.forEach(panelId => {
-				const content = document.getElementById(`${panelId}-content`);
-				const icon = document.getElementById(`${panelId}-collapse-icon`);
-				const panel = document.getElementById(panelId);
-				
-				if (content) {
-					content.classList.remove('collapsed');
-					collapseStates[panelId] = false;
-				}
-				if (icon) {
-					icon.classList.remove('rotated');
-				}
-				if (panel) {
-					panel.classList.remove('panel-collapsed');
-				}
-			});
-			
+		function toggleCollapse(panelId) {
+			collapseStates[panelId] = !collapseStates[panelId];
+			applyCollapseStates();
 			saveCollapseStates();
 		}
 
-		// 收起所有面板
-		function collapseAllPanels() {
-			const panelIds = ['graduation-panel', 'attributes-panel', 'research-panel',
-							  'log-panel', 'buff-panel', 'action-panel', 'workstation-panel', 'relationship-panel'];
-			
-			panelIds.forEach(panelId => {
-				const content = document.getElementById(`${panelId}-content`);
-				const icon = document.getElementById(`${panelId}-collapse-icon`);
-				const panel = document.getElementById(panelId);
-				
-				if (content) {
-					content.classList.add('collapsed');
-					collapseStates[panelId] = true;
-				}
-				if (icon) {
-					icon.classList.add('rotated');
-				}
-				if (panel) {
-					panel.classList.add('panel-collapsed');
-				}
-			});
-			
-			saveCollapseStates();
-		}
-
-		// 切换全部展开/收起
-		let allCollapsed = false;
 		function toggleAllPanels() {
-			if (allCollapsed) {
-				expandAllPanels();
-				allCollapsed = false;
-				document.getElementById('collapse-all-btn-text').textContent = '收起全部';
-				document.getElementById('collapse-all-btn-icon').className = 'fas fa-compress-alt';
-			} else {
-				collapseAllPanels();
-				allCollapsed = true;
-				document.getElementById('collapse-all-btn-text').textContent = '展开全部';
-				document.getElementById('collapse-all-btn-icon').className = 'fas fa-expand-alt';
-			}
+			const collapse = !collapsiblePanels.every(id => collapseStates[id]);
+			collapsiblePanels.forEach(id => { collapseStates[id] = collapse; });
+			applyCollapseStates();
+			saveCollapseStates();
 		}
 
 		// ==================== 开始页面折叠功能 ====================
@@ -212,6 +136,8 @@
 
 			const isCollapsed = body.classList.toggle('collapsed');
 			startSectionStates[sectionId] = isCollapsed;
+			body.inert = isCollapsed;
+			header?.setAttribute('aria-expanded', String(!isCollapsed));
 
 			if (header) {
 				header.classList.toggle('collapsed', isCollapsed);
@@ -253,6 +179,8 @@
 					body.classList.add('collapsed');
 					startSectionStates[sectionId] = true;
 					if (header) header.classList.add('collapsed');
+					header?.setAttribute('aria-expanded', 'false');
+					body.inert = true;
 					if (icon) icon.style.transform = 'rotate(-90deg)';
 				}
 			});

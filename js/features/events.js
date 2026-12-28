@@ -925,7 +925,7 @@
 
         function showRandomEvent10() {
 			// 预计算用于按钮显示
-			const exchangeText = gameState.social < 6 ? '社交<6：idea+5但被偷÷2' : '社交≥6：idea+5';
+			const exchangeText = gameState.social < 6 ? '社交<6：idea+5，首次生成分÷2' : '社交≥6：idea+5';
 			const mutualSanCost = getActualSanChange(-2);
 			const coopText = gameState.social < 6 ? `社交<6：SAN${mutualSanCost}，想+1次写+1次` : '社交≥6：想+1次写+1次';
 
@@ -934,8 +934,8 @@
                     closeModal();
 					if (gameState.social < 6) {
 						gameState.buffs.temporary.push({ type: 'idea_bonus', name: '下次想idea分数+5', value: 5, permanent: false });
-						gameState.buffs.temporary.push({ type: 'idea_stolen', name: '下次想idea总分÷2', value: 0.5, multiply: true, permanent: false });
-						addLog('随机事件', '同级找你合作论文 - 学术交流', '【社交<6】被同级窃取合作的idea，临时buff-下次想idea分数+5，临时debuff-下次想idea总分÷2');
+						gameState.buffs.temporary.push({ type: 'idea_stolen', name: '下次想idea首次生成分÷2', value: 0.5, multiply: true, permanent: false });
+						addLog('随机事件', '同级找你合作论文 - 学术交流', '【社交<6】被同级窃取合作的idea，临时buff-下次想idea分数+5，临时debuff-下次想idea首次生成分÷2');
 					} else {
                         gameState.buffs.temporary.push({ type: 'idea_bonus', name: '下次想idea分数+5', value: 5, permanent: false });
                         addLog('随机事件', '同级找你合作论文 - 学术交流', '【社交>=6】共同进步，临时buff-下次想idea分数+5');
@@ -1391,149 +1391,29 @@
 			if (gameState.hasTriggeredMidtermMessage) return;
 			gameState.hasTriggeredMidtermMessage = true;
 
-			// 获取保存的昵称
-			const savedNickname = localStorage.getItem('graduateSimulator_nickname') || '';
-
-			showModal('',
-				`<div style="position:relative;padding:20px 15px 10px;">
-					<!-- 装饰性书签角 -->
-					<div style="position:absolute;top:0;right:0;width:0;height:0;border-left:40px solid transparent;border-top:40px solid var(--primary-color);opacity:0.15;"></div>
-
-					<!-- 标题区域 -->
-					<div style="text-align:center;margin-bottom:20px;">
-						<div style="display:inline-block;background:linear-gradient(135deg, var(--primary-color) 0%, var(--accent-color) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;font-size:1.5rem;font-weight:700;letter-spacing:2px;">
-							研究生生涯过半
-						</div>
-						<div style="font-size:0.9rem;color:var(--text-secondary);margin-top:8px;font-style:italic;">
-							"时光荏苒，转眼已是第三年..."
-						</div>
-					</div>
-
-					<!-- 便签风格的留言区 -->
-					<div style="background:linear-gradient(180deg, #fffef0 0%, #fefcf3 100%);border-radius:12px;padding:16px;margin-bottom:15px;box-shadow:0 2px 8px rgba(0,0,0,0.08);border:1px solid rgba(0,0,0,0.05);position:relative;">
-						<!-- 便签顶部装饰条 -->
-						<div style="position:absolute;top:0;left:50%;transform:translateX(-50%);width:60px;height:4px;background:linear-gradient(90deg, var(--primary-color), var(--accent-color));border-radius:0 0 2px 2px;"></div>
-
-						<div style="font-size:0.8rem;color:#888;margin-bottom:12px;text-align:center;padding-top:5px;">
-							分享你的感想、吐槽、建议或发现的bug...
-						</div>
-
-						<!-- 昵称输入 -->
-						<div style="margin-bottom:12px;">
-							<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
-								<span style="font-size:0.75rem;color:#666;font-weight:500;">昵称</span>
-								<span style="font-size:0.7rem;color:#aaa;">最多10字</span>
-							</div>
-							<input type="text" id="midterm-nickname" placeholder="你的昵称" maxlength="10" value="${savedNickname}"
-								style="width:100%;padding:10px 14px;border:2px solid #e8e4d9;border-radius:8px;font-size:0.9rem;background:#fff;color:#333;box-sizing:border-box;transition:border-color 0.2s,box-shadow 0.2s;outline:none;"
-								onfocus="this.style.borderColor='var(--primary-color)';this.style.boxShadow='0 0 0 3px rgba(var(--primary-rgb),0.1)';"
-								onblur="this.style.borderColor='#e8e4d9';this.style.boxShadow='none';">
-						</div>
-
-						<!-- 留言内容 -->
-						<div>
-							<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
-								<span style="font-size:0.75rem;color:#666;font-weight:500;">留言内容</span>
-								<span style="font-size:0.7rem;color:#aaa;">最多150字</span>
-							</div>
-							<textarea id="midterm-content" placeholder="写下你想说的话..." maxlength="150" rows="4"
-								style="width:100%;padding:10px 14px;border:2px solid #e8e4d9;border-radius:8px;font-size:0.9rem;background:#fff;color:#333;resize:vertical;box-sizing:border-box;transition:border-color 0.2s,box-shadow 0.2s;outline:none;min-height:80px;line-height:1.5;"
-								onfocus="this.style.borderColor='var(--primary-color)';this.style.boxShadow='0 0 0 3px rgba(var(--primary-rgb),0.1)';"
-								onblur="this.style.borderColor='#e8e4d9';this.style.boxShadow='none';"></textarea>
-						</div>
-					</div>
-
-					<!-- 底部提示 -->
-					<div style="text-align:center;font-size:0.7rem;color:var(--text-secondary);opacity:0.7;">
-						留言将同步到游戏留言板，与其他玩家分享
-					</div>
-				</div>`,
-				[
-					{ text: '下次再说', class: 'btn-info', action: () => {
-						closeModal();
-					}},
-					{ text: '提交留言', class: 'btn-primary', action: () => {
-						submitMidtermMessage();
-					}}
-				]
-			);
+			showModal('', `
+				<div class="midterm-note">
+					<h3>研究生生涯过半</h3>
+					<p>“时光荏苒，转眼已是第三年...”</p>
+					<p>分享你的感想、吐槽、建议或发现的bug...</p>
+					${gameMessageFields('midterm', 150)}
+				</div>`, [
+				{ text: '下次再说', class: 'btn-info', action: closeModal },
+				{ text: '提交留言', class: 'btn-primary', action: submitMidtermMessage }
+			], { label: '研究生生涯过半' });
+			restoreMessageName('midterm');
 		}
 
-		// 提交留言
 		async function submitMidtermMessage() {
-			const nicknameInput = document.getElementById('midterm-nickname');
-			const contentInput = document.getElementById('midterm-content');
-
-			if (!nicknameInput || !contentInput) {
-				closeModal();
-				return;
-			}
-
-			const nickname = nicknameInput.value.trim();
-			const content = contentInput.value.trim();
-
-			// 验证
-			if (!nickname) {
-				showModal('❌ 提示', '<p>请输入昵称！</p>', [{ text: '确定', class: 'btn-primary', action: () => {
-					triggerMidtermMessageEvent();  // 重新显示留言弹窗
-				}}]);
-				return;
-			}
-
-			if (!content) {
-				showModal('❌ 提示', '<p>请输入留言内容！</p>', [{ text: '确定', class: 'btn-primary', action: () => {
-					triggerMidtermMessageEvent();  // 重新显示留言弹窗
-				}}]);
-				return;
-			}
-
-			if (nickname.length > 10) {
-				showModal('❌ 提示', '<p>昵称不能超过10个字符！</p>', [{ text: '确定', class: 'btn-primary', action: () => {
-					triggerMidtermMessageEvent();
-				}}]);
-				return;
-			}
-
-			if (content.length > 150) {
-				showModal('❌ 提示', '<p>留言内容不能超过150个字符！</p>', [{ text: '确定', class: 'btn-primary', action: () => {
-					triggerMidtermMessageEvent();
-				}}]);
-				return;
-			}
-
-			if (!window.supabaseClient) {
-				showModal('❌ 错误', '<p>留言服务暂不可用</p>', [{ text: '确定', class: 'btn-primary', action: closeModal }]);
-				return;
-			}
-
-			try {
-				const messageData = {
-					nickname: nickname,
-					content: content,
-					parent_id: null
-				};
-
-				const { error } = await window.supabaseClient.from('messages').insert(messageData);
-
-				if (error) throw error;
-
-				// 保存昵称到本地
-				localStorage.setItem('graduateSimulator_nickname', nickname);
-
-				// 显示成功提示
-				showModal('✅ 感谢分享',
-					`<div style="text-align:center;">
-						<div style="font-size:2rem;margin-bottom:10px;">💝</div>
-						<p>感谢你的分享！</p>
-						<p style="font-size:0.85rem;color:var(--text-secondary);">你的留言已同步到留言板</p>
-					</div>`,
-					[{ text: '继续游戏', class: 'btn-primary', action: closeModal }]
-				);
-
-			} catch (e) {
-				console.error('发表留言失败:', e);
-				showModal('❌ 错误', '<p>发表失败，请稍后重试</p>', [{ text: '确定', class: 'btn-primary', action: closeModal }]);
-			}
+			if (!await sendBoardMessage('midterm')) return;
+			showModal('✅ 感谢分享', `
+				<div style="text-align:center;">
+					<div style="font-size:2rem;margin-bottom:10px;">💝</div>
+					<p>感谢你的分享！</p>
+					<p style="font-size:0.85rem;color:var(--text-secondary);">你的留言已同步到留言板</p>
+				</div>`,
+				[{ text: '继续游戏', class: 'btn-primary', action: closeModal }]
+			);
 		}
 
 		// 导出函数
@@ -1556,19 +1436,11 @@
 			}
 
 			let optionsHtml = juniors.map((junior, idx) => `
-				<div class="junior-option" onclick="selectAssignedJunior(${idx})"
-					style="display:flex;align-items:center;justify-content:space-between;padding:12px;background:var(--light-bg);border-radius:8px;margin-bottom:8px;cursor:pointer;border:2px solid transparent;transition:all 0.2s;"
-					onmouseover="this.style.borderColor='var(--primary-color)';this.style.background='var(--card-bg)';"
-					onmouseout="this.style.borderColor='transparent';this.style.background='var(--light-bg)';">
-					<div style="display:flex;align-items:center;gap:10px;">
-						<span style="font-size:1.5rem;">👤</span>
-						<span style="font-weight:600;font-size:1rem;">${junior.name}</span>
-					</div>
-					<div style="display:flex;gap:15px;font-size:0.85rem;">
-						<span style="color:var(--primary-color);">🔬 科研: ${junior.research}</span>
-						<span style="color:var(--success-color);">💕 亲和: ${junior.affinity}</span>
-					</div>
-				</div>
+				<button type="button" class="option-row junior-option" onclick="selectAssignedJunior(${idx})">
+					<strong>👤 ${junior.name}</strong>
+					<span>🔬 科研 ${junior.research}</span>
+					<span>💕 亲和 ${junior.affinity}</span>
+				</button>
 			`).join('');
 
 			// 保存候选数据
@@ -1600,13 +1472,12 @@
 				affinity: junior.affinity
 			});
 
-			// 添加到关系网
-			showAddToNetworkModal(newPerson);
-
+			// 先关候选名单，避免把接下来的加入或替换确认框一起关掉。
 			window._pendingJuniors = null;
 			closeModal();
-
-			addLog('固定事件', '导师指派师弟师妹', `${junior.name}加入了你的关系网（科研${junior.research}，亲和${junior.affinity}）`);
+			showAddToNetworkModal(newPerson, added => {
+				if (added) addLog('固定事件', '导师指派师弟师妹', `${junior.name}加入了你的关系网（科研${junior.research}，亲和${junior.affinity}）`);
+			});
 		}
 
 		window.triggerMentorAssignJuniorEvent = triggerMentorAssignJuniorEvent;

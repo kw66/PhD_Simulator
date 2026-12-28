@@ -479,6 +479,10 @@
 
 
 
+		function getInternshipMultiplier() {
+			return gameState.buffs.permanent.find(b => b.name?.includes('实习加成'))?.value ?? 1.25;
+		}
+
 		// ==================== 天赋和装备系统 ====================
 		function showTalentTree(page = talentTreePage) {
 			talentTreePage = page;
@@ -500,185 +504,15 @@
 			const bikeUpgrade = gameState.bikeUpgrade;
 
 			// 构建HTML
-			let html = `
-			<style>
-				.talent-container {
-					max-height: 70vh;
-					overflow-y: auto;
-					padding: 5px;
-				}
-				.talent-tabs {
-					display: flex;
-					gap: 8px;
-					margin-bottom: 12px;
-				}
-				.talent-tab {
-					flex: 1;
-					padding: 10px;
-					border-radius: 8px;
-					border: none;
-					cursor: pointer;
-					font-size: 0.85rem;
-					font-weight: 600;
-					transition: all 0.2s;
-				}
-				.talent-tab.char-tab {
-					background: ${page === 'character' ? 'linear-gradient(135deg,#667eea,#764ba2)' : 'rgba(102,126,234,0.15)'};
-					color: ${page === 'character' ? 'white' : '#667eea'};
-				}
-				.talent-tab.relation1-tab {
-					background: ${page === 'relationship1' ? 'linear-gradient(135deg,#e91e63,#c2185b)' : 'rgba(233,30,99,0.15)'};
-					color: ${page === 'relationship1' ? 'white' : '#e91e63'};
-				}
-				.talent-tab.relation2-tab {
-					background: ${page === 'relationship2' ? 'linear-gradient(135deg,#00bcd4,#0097a7)' : 'rgba(0,188,212,0.15)'};
-					color: ${page === 'relationship2' ? 'white' : '#00bcd4'};
-				}
-				.talent-tab.equip-tab {
-					background: ${page === 'equipment' ? 'linear-gradient(135deg,#f39c12,#e67e22)' : 'rgba(243,156,18,0.15)'};
-					color: ${page === 'equipment' ? 'white' : '#f39c12'};
-				}
-				.talent-section {
-					margin-bottom: 12px;
-					padding: 10px;
-					background: rgba(102,126,234,0.08);
-					border-radius: 10px;
-					border: 1px solid rgba(102,126,234,0.15);
-				}
-				.talent-section-title {
-					font-size: 0.85rem;
-					color: var(--primary-color, #667eea);
-					margin-bottom: 8px;
-					padding: 6px 10px;
-					background: rgba(102,126,234,0.15);
-					border-radius: 6px;
-					display: flex;
-					align-items: center;
-					gap: 6px;
-					font-weight: 600;
-				}
-
-				/* 条状天赋样式 */
-				.talent-item {
-					display: flex;
-					justify-content: space-between;
-					align-items: flex-start;
-					padding: 10px 12px;
-					background: var(--light-bg);
-					border-radius: 8px;
-					margin-bottom: 8px;
-					border-left: 4px solid transparent;
-					transition: all 0.2s ease;
-				}
-				.talent-item:hover {
-					background: rgba(102,126,234,0.12);
-				}
-				.talent-item.active {
-					border-left-color: #2ecc71;
-					background: rgba(46,204,113,0.08);
-				}
-				.talent-item.active.color-blue { border-left-color: #3498db; background: rgba(52,152,219,0.08); }
-				.talent-item.active.color-purple { border-left-color: #9b59b6; background: rgba(155,89,182,0.08); }
-				.talent-item.active.color-orange { border-left-color: #f39c12; background: rgba(243,156,18,0.08); }
-				.talent-item.active.color-green { border-left-color: #2ecc71; background: rgba(46,204,113,0.08); }
-				.talent-item.inactive {
-					opacity: 0.6;
-					border-left-color: #7f8c8d;
-				}
-				.talent-item-info {
-					flex: 1;
-					min-width: 0;
-				}
-				.talent-item-header {
-					display: flex;
-					align-items: center;
-					gap: 8px;
-					margin-bottom: 4px;
-				}
-				.talent-item-icon {
-					font-size: 1.3rem;
-					flex-shrink: 0;
-				}
-				.talent-item-name {
-					font-weight: 600;
-					font-size: 0.9rem;
-					color: var(--text-primary);
-				}
-				.talent-item-status {
-					font-size: 0.7rem;
-					padding: 2px 6px;
-					border-radius: 4px;
-					margin-left: auto;
-					flex-shrink: 0;
-				}
-				.talent-item-status.active {
-					background: rgba(46,204,113,0.2);
-					color: #2ecc71;
-				}
-				.talent-item-status.inactive {
-					background: rgba(127,140,141,0.2);
-					color: #7f8c8d;
-				}
-				.talent-item-desc {
-					font-size: 0.78rem;
-					color: var(--text-secondary);
-					line-height: 1.4;
-					margin-bottom: 4px;
-				}
-				.talent-item-current {
-					font-size: 0.75rem;
-					color: #2ecc71;
-					background: rgba(46,204,113,0.1);
-					padding: 4px 8px;
-					border-radius: 4px;
-					margin-top: 4px;
-				}
-				.talent-item-next {
-					font-size: 0.75rem;
-					color: #3498db;
-					background: rgba(52,152,219,0.1);
-					padding: 4px 8px;
-					border-radius: 4px;
-					margin-top: 4px;
-					display: inline-block;
-				}
-				.talent-item-how {
-					font-size: 0.7rem;
-					color: #95a5a6;
-					font-style: italic;
-					margin-top: 4px;
-				}
-				.talent-item-equip {
-					font-size: 0.75rem;
-					color: #f39c12;
-					background: rgba(243,156,18,0.1);
-					padding: 4px 8px;
-					border-radius: 4px;
-					margin-top: 4px;
-				}
-			</style>
-			<div class="talent-container">
-				<!-- 分页标签 -->
-				<div class="talent-tabs">
-					<button class="talent-tab char-tab" onclick="showTalentTree('character')">
-						👤 角色
-					</button>
-					<button class="talent-tab relation1-tab" onclick="showTalentTree('relationship1')">
-						💕 关系1
-					</button>
-					<button class="talent-tab relation2-tab" onclick="showTalentTree('relationship2')">
-						🏠 关系2
-					</button>
-					<button class="talent-tab equip-tab" onclick="showTalentTree('equipment')">
-						🛠️ 装备
-					</button>
-				</div>
-			`;
+			const pages = [['character', '角色'], ['relationship1', '外部关系'], ['relationship2', '实验室'], ['equipment', '装备']];
+			let html = `<div class="talent-container">
+				<div class="view-tabs" aria-label="天赋分类">
+					${pages.map(([key, label]) => `<button class="btn" aria-pressed="${page === key}" onclick="showTalentTree('${key}')">${label}</button>`).join('')}
+				</div>`;
 
 			// ========== 角色天赋区（条状显示）==========
 			if (page === 'character') {
-			html += `<div class="talent-section">
-				<div class="talent-section-title"><i class="fas fa-user-circle"></i> 角色天赋</div>`;
+			html += `<div class="talent-section">`;
 
 			if (isTrueNormal) {
 				// 真大多数
@@ -782,8 +616,7 @@
 
 			// ========== 关系天赋1区（导师+大牛+实习）==========
 			if (page === 'relationship1') {
-			html += `<div class="talent-section">
-				<div class="talent-section-title"><i class="fas fa-handshake"></i> 外部关系天赋</div>`;
+			html += `<div class="talent-section">`;
 
 			// ★★★ 导师关系天赋 ★★★
 			const advisorPerson = gameState.relationships?.find(r => r.type === 'advisor');
@@ -821,19 +654,14 @@
 						<div class="talent-item-desc">效果：导师科研资源+2，想idea+5，做实验+5</div>
 						<div class="talent-item-current">成长：每500引用科研上限+2（最多+10）</div>
 						<div class="talent-item-next">累计：${bigBullCitations}引用，科研上限+${bigBullCitationBonus}</div>
-						${!hasBigBull ? `<div class="talent-item-how">获取：科研≥12且总引用≥500后，在开会时与大牛深入交流2次</div>` : ''}
+						${!hasBigBull ? `<div class="talent-item-how">获取：社交≥6时找大牛合作，科研≥12后再深入合作2次</div>` : ''}
 					</div>
 				</div>
 			`;
 
 			// 企业实习
 			const hasInternship = gameState.ailabInternship;
-			const currentAPaperCount = (gameState.publishedPapers || []).filter(p => p.grade === 'A').length;
-			const currentTotalCitations = gameState.totalCitations || 0;
-			const internshipBaseIncome = 2;
-			const internshipAPaperBonus = currentAPaperCount * 0.5;
-			const internshipCitationBonus = Math.floor(currentTotalCitations / 500) * 0.5;
-			const internshipIncome = Math.min(internshipBaseIncome + internshipAPaperBonus + internshipCitationBonus, 6);
+			const { aPaperCount: currentAPaperCount, totalCitations: currentTotalCitations, income: internshipIncome, sanCost } = getInternshipBenefits();
 			html += `
 				<div class="talent-item ${hasInternship ? 'active color-green' : 'inactive'}">
 					<div class="talent-item-info">
@@ -842,9 +670,9 @@
 							<span class="talent-item-name">企业实习</span>
 							<span class="talent-item-status ${hasInternship ? 'active' : 'inactive'}">${hasInternship ? '已激活' : '未激活'}</span>
 						</div>
-						<div class="talent-item-desc">效果：每月SAN-2，做实验×1.25，每月工资+2</div>
-						<div class="talent-item-current">成长：工资=2+A会×0.5+引用/500×0.5（上限6）</div>
-						<div class="talent-item-next">累计：当前工资${internshipIncome.toFixed(1)}/月，A会${currentAPaperCount}篇，引用${currentTotalCitations}</div>
+						<div class="talent-item-desc">效果：每月SAN-${sanCost}，做实验×${getInternshipMultiplier()}</div>
+						<div class="talent-item-current">成长：月薪1金起，每篇A会、每满500引用各加0.5金（上限6${gameState.incomeDoubled ? '，再翻倍' : ''}）</div>
+						<div class="talent-item-next">${hasInternship ? '当前' : '预计'}月薪${internshipIncome.toFixed(1)}金，A会${currentAPaperCount}篇，引用${currentTotalCitations}</div>
 						${!hasInternship ? `<div class="talent-item-how">获取：在开会时与企业交流3次后触发邀请</div>` : ''}
 					</div>
 				</div>
@@ -855,8 +683,7 @@
 
 			// ========== 关系天赋2区（实验室+恋人）==========
 			if (page === 'relationship2') {
-			html += `<div class="talent-section">
-				<div class="talent-section-title"><i class="fas fa-users"></i> 实验室与恋人天赋</div>`;
+			html += `<div class="talent-section">`;
 
 			// ★★★ 实验室互帮互助天赋 ★★★
 			const labTalentActive = (typeof isLabTalentActive === 'function') ? isLabTalentActive() : false;
@@ -917,7 +744,7 @@
 						</div>
 						<div class="talent-item-desc">效果：获得时SAN回满、SAN上限+4，每月金币-2，每月回复SAN</div>
 						<div class="talent-item-current">循环：回复10%已损SAN→SAN上限+1→月回复+2%</div>
-						<div class="talent-item-how">获取：社交≥12后在开会时多次交流同一异性学者</div>
+						<div class="talent-item-how">获取：社交≥6结识异性学者，社交≥12后再次交流并接受表白</div>
 					</div>
 				</div>
 				`;
@@ -945,7 +772,7 @@
 						</div>
 						<div class="talent-item-desc">效果：科研+2，每月金币-2，想idea/做实验/写论文增加</div>
 						<div class="talent-item-current">循环：想idea+1次→做实验+1次→写论文+1次，初始+1次</div>
-						<div class="talent-item-how">获取：社交≥12后在开会时多次交流同一异性学者</div>
+						<div class="talent-item-how">获取：社交≥6结识异性学者，社交≥12后再次交流并接受表白</div>
 					</div>
 				</div>
 				`;
@@ -961,7 +788,7 @@
 						</div>
 						<div class="talent-item-desc">效果：科研+2，每月金币-2，想idea/做实验/写论文增加</div>
 						<div class="talent-item-current">循环：想idea+1次→做实验+1次→写论文+1次，初始+1次</div>
-						<div class="talent-item-how">获取：社交≥12后在开会时多次交流同一异性学者</div>
+						<div class="talent-item-how">获取：社交≥6结识异性学者，社交≥12后再次交流并接受表白</div>
 					</div>
 				</div>
 				<div class="talent-item inactive">
@@ -973,7 +800,7 @@
 						</div>
 						<div class="talent-item-desc">效果：获得时SAN回满、SAN上限+4，每月金币-2，每月回复SAN</div>
 						<div class="talent-item-current">循环：回复10%已损SAN→SAN上限+1→月回复+2%</div>
-						<div class="talent-item-how">获取：社交≥12后在开会时多次交流同一异性学者</div>
+						<div class="talent-item-how">获取：社交≥6结识异性学者，社交≥12后再次交流并接受表白</div>
 					</div>
 				</div>
 				`;
@@ -984,8 +811,7 @@
 
 			// ========== 装备天赋区 ==========
 			if (page === 'equipment') {
-			html += `<div class="talent-section">
-				<div class="talent-section-title"><i class="fas fa-toolbox"></i> 装备天赋</div>`;
+			html += `<div class="talent-section">`;
 
 			// ★★★ 豪华工位天赋 ★★★
 			const hasLuxuryWorkstation = gameState.furnitureBought?.chair &&
@@ -1058,7 +884,7 @@
 
 			const titleText = page === 'character' ? '👤 角色天赋' :
 				(page === 'relationship1' ? '💕 外部关系天赋' :
-				(page === 'relationship2' ? '🏠 实验室天赋' : '🛠️ 装备天赋'));
+				(page === 'relationship2' ? '🏠 实验室与恋人天赋' : '🛠️ 装备天赋'));
 			showModal(titleText, html, [{ text: '关闭', class: 'btn-primary', action: closeModal }]);
 		}
 		window.showTalentTree = showTalentTree;
@@ -1082,28 +908,21 @@
 			
 			if (gameState.hasLover) {
 				const loverBuffName = gameState.loverType === 'beautiful'
-					? '💕恋人(SAN+3,金-2)'
+					? `💕活泼恋人(回复已损SAN的${10 + (gameState.beautifulLoverExtraRecoveryRate || 0)}%,金-2)`
 					: '💕聪慧恋人(金-2)';
 				allBuffs.push({ type: 'lover', name: loverBuffName, permanent: true, isLove: true });
 			}
 			
 			if (gameState.ailabInternship) {
-				const sanCost = gameState.isReversed && gameState.character === 'normal'
-					? (gameState.reversedAwakened ? 6 : 4)
-					: 2;
-				// ★★★ 新增：根据A类论文数计算实习收入 ★★★
-				const aPaperBonus = Math.min(gameState.internshipAPaperCount || 0, 3);
-				const internshipGold = 2 + aPaperBonus;
+				const { income: internshipGold, sanCost } = getInternshipBenefits();
+				const experimentMultiplier = getInternshipMultiplier();
 				allBuffs.push({
 					type: 'internship',
-					name: `🏢AILab实习(金+${internshipGold},SAN-${sanCost},实验×1.25)`,
+					name: `🏢AILab实习(金+${internshipGold},SAN-${sanCost},实验×${experimentMultiplier})`,
 					permanent: true,
 					isInternship: true
 				});
 			}
-			
-			// ★★★ 修复：移除提前return，改为标记 ★★★
-			const hasRegularBuffs = allBuffs.length > 0;
 			
 			// 定义负面debuff类型
 			const negativeDebuffTypes = [
@@ -1117,11 +936,11 @@
 			
 			// debuff显示名称
 			const specialBuffNames = {
-				'idea_exhaustion': '💫 灵感枯竭：下次想idea总分÷2',
-				'exp_overheat': '🔥 主机发烫：下次做实验总分÷2',
-				'write_block': '✏️ 无从下笔：下次写论文总分÷2',
-				'slack_debuff': '😴 松懈：下月所有操作总分÷2',
-				'idea_stolen': '😈 被偷idea：下次想idea总分÷2',
+				'idea_exhaustion': '💫 灵感枯竭：下次想idea首次生成分÷2',
+				'exp_overheat': '🔥 主机发烫：下次做实验首次生成分÷2',
+				'write_block': '✏️ 无从下笔：下次写论文首次生成分÷2',
+				'slack_debuff': '😴 松懈：本月论文行动首次生成分÷2',
+				'idea_stolen': '😈 被偷idea：下次想idea首次生成分÷2',
 				'idea_san_reduce': '🤖 Gemini：本月想idea SAN-1,分+5',
 				'exp_san_reduce': '🤖 GPT：本月做实验 SAN-1,分+5',
 				'write_san_reduce_temp': '🤖 Claude：本月写论文 SAN-1,分+5'
@@ -1255,7 +1074,7 @@
 				} else if (buff.type === 'read_san_reduce') {
 					name = `看论文SAN-1`;
 				} else if (buff.type === 'write_san_reduce') {
-					name = `写论文SAN-3`;
+					name = `写论文基础消耗3 SAN`;
 				} else if (buff.type === 'citation_multiply') {
 					name = `下篇中稿引用+${Math.round((buff.value-1)*100)}%`;
 				} else if (buff.multiply) {
@@ -1272,35 +1091,20 @@
 			
 			const allDisplayBuffs = [...merged, ...specialBuffs];
 			
-			// ★★★ 修复：先渲染普通buff（可能为空字符串）★★★
-			list.innerHTML = allDisplayBuffs.map(buff => {
-				let tagClass = 'buff-tag ';
-				if (buff.isLove) tagClass += 'love';
-				else if (buff.isInternship) tagClass += 'temporary';
-				else if (buff.isSubscription) tagClass += 'temporary';
-				else if (buff.isSpecialDebuff) tagClass += 'debuff';
-				else if (buff.isMentorship) tagClass += 'permanent';
-				else if (buff.isDebuff) tagClass += 'debuff';
-				else if (buff.permanent) tagClass += 'permanent';
-				else tagClass += 'temporary';
-				
-				let icon = 'fa-clock';
-				if (buff.isLove) icon = 'fa-heart';
-				else if (buff.isInternship) icon = 'fa-building';
-				else if (buff.isSubscription) icon = 'fa-robot';
-				else if (buff.isSpecialDebuff) icon = 'fa-exclamation-triangle';
-				else if (buff.isMentorship) icon = 'fa-user-graduate';
-				else if (buff.isDebuff) icon = 'fa-arrow-down';
-				else if (buff.permanent) icon = 'fa-infinity';
-				
-				const descText = buff.isMentorship && buff.desc ? ` (${buff.desc})` : '';
-				
-				return `<span class="${tagClass}">
-					<i class="fas ${icon}"></i>
-					${buff.name}${descText}
-				</span>`;
-			}).join('');
-			
+			const symbols = { permanent: '∞', temporary: '⏱', debuff: '↓', love: '💕' };
+			// 已带表情的状态优先显示自带图标，其他状态只取一个类别符号。
+			const tags = allDisplayBuffs.map(buff => {
+				const kind = buff.isLove ? 'love'
+					: buff.isDebuff ? 'debuff'
+					: buff.isInternship || buff.isSubscription ? 'temporary'
+					: buff.permanent ? 'permanent' : 'temporary';
+				const label = (buff.name || '').trim();
+				const prefix = label.match(/^\p{Extended_Pictographic}[\uFE0F\uFE0E]?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*/u)?.[0];
+				const icon = prefix || (buff.isMentorship ? '🎓' : symbols[kind]);
+				const name = prefix ? label.slice(prefix.length).trimStart() : label;
+				const desc = buff.isMentorship && buff.desc ? ` (${buff.desc})` : '';
+				return `<span class="buff-tag ${kind}"><span class="buff-icon${icon === symbols.permanent ? ' infinity' : ''}">${icon}</span><span>${name}${desc}</span></span>`;
+			});
 			// ★★★ 修复：技能显示放在这里，不受allBuffs.length影响 ★★★
 			
 			// 师兄师姐救我技能
@@ -1311,12 +1115,10 @@
 				// 显示剩余免费次数或当前社交值
 				const statusText = gameState.seniorHelpUses > 0
 					? `免费${gameState.seniorHelpUses}/3`
-					: `消耗社交${gameState.social}`;
-				const skillHtml = `<span class="buff-tag permanent" style="cursor:pointer;background:linear-gradient(135deg,rgba(243,156,18,0.3),rgba(230,126,34,0.3));border-color:#f39c12;" onclick="useSeniorHelpSkill()">
-					<i class="fas fa-hands-helping"></i>
-					🆘 师兄师姐救我 (${statusText}) ${pendingText}
-				</span>`;
-				list.innerHTML += skillHtml;
+					: `每次社交-1`;
+				tags.push(`<button type="button" class="buff-tag skill-senior" onclick="useSeniorHelpSkill()">
+					<span class="buff-icon">🆘</span><span>师兄师姐救我 (${statusText})${pendingText}</span>
+				</button>`);
 			}
 
 			// 导师救我技能
@@ -1327,31 +1129,18 @@
 				// 显示剩余免费次数或当前好感度
 				const statusText = gameState.teacherHelpUses > 0
 					? `免费${gameState.teacherHelpUses}/3`
-					: `消耗好感${gameState.favor}`;
-				const skillHtml = `<span class="buff-tag permanent" style="cursor:pointer;background:linear-gradient(135deg,rgba(253,121,168,0.3),rgba(232,67,147,0.3));border-color:#fd79a8;" onclick="useTeacherHelpSkill()">
-					<i class="fas fa-user-shield"></i>
-					🛡️ 导师救我 (${statusText}) ${pendingText}
-				</span>`;
-				list.innerHTML += skillHtml;
+					: `每次好感-1`;
+				tags.push(`<button type="button" class="buff-tag skill-teacher" onclick="useTeacherHelpSkill()">
+					<span class="buff-icon">🛡️</span><span>导师救我 (${statusText})${pendingText}</span>
+				</button>`);
 			}
 
-			// ★★★ 新增：季节buff单独显示（不合并，突出四季变换）★★★
 			const season = getCurrentSeason();
 			if (season) {
-				const seasonColors = {
-					spring: { bg: 'linear-gradient(135deg,rgba(255,182,193,0.3),rgba(144,238,144,0.3))', border: '#ff69b4', icon: 'fa-seedling' },
-					summer: { bg: 'linear-gradient(135deg,rgba(255,215,0,0.3),rgba(255,140,0,0.3))', border: '#ff8c00', icon: 'fa-sun' },
-					autumn: { bg: 'linear-gradient(135deg,rgba(210,105,30,0.3),rgba(255,165,0,0.3))', border: '#d2691e', icon: 'fa-leaf' },
-					winter: { bg: 'linear-gradient(135deg,rgba(173,216,230,0.3),rgba(135,206,250,0.3))', border: '#00bfff', icon: 'fa-snowflake' }
-				};
-				const seasonKey = Object.keys(SEASONS).find(k => SEASONS[k].name === season.name) || 'autumn';
-				const colors = seasonColors[seasonKey] || seasonColors.autumn;
-
-				const seasonHtml = `<span class="buff-tag season-buff" style="background:${colors.bg};border-color:${colors.border};border-width:2px;" title="${season.buff}：${season.desc}">
-					<i class="fas ${colors.icon}"></i>
-					${season.icon} ${season.buff}
-				</span>`;
-				list.innerHTML += seasonHtml;
+				const effect = season.buff.replace(/^[春夏秋冬]-/, '');
+				tags.push(`<span class="buff-tag season-buff" data-season="${season.key}" title="${season.desc}">
+					<span class="buff-icon">${season.icon}</span><b>${season.name}</b><span>${effect}</span>
+				</span>`);
 			}
 
 			// ★★★ 新增：显示持续生效的诅咒（排除开局一次性结算的）★★★
@@ -1362,11 +1151,7 @@
 					if (count > 0 && CURSES[curseId] && ongoingCurses.includes(curseId)) {
 						const curse = CURSES[curseId];
 						const countText = count > 1 ? `×${count}` : '';
-						const curseHtml = `<span class="buff-tag debuff" style="background:linear-gradient(135deg,rgba(231,76,60,0.25),rgba(192,57,43,0.25));border-color:#c0392b;" title="${curse.desc}">
-							<span style="margin-right:3px;">${curse.icon}</span>
-							${curse.name}${countText}
-						</span>`;
-						list.innerHTML += curseHtml;
+						tags.push(`<span class="buff-tag debuff" title="${curse.desc}"><span class="buff-icon">${curse.icon}</span>${curse.name}${countText}</span>`);
 					}
 				});
 			}
@@ -1379,31 +1164,17 @@
 					if (count > 0 && BLESSINGS[blessingId] && ongoingBlessings.includes(blessingId)) {
 						const blessing = BLESSINGS[blessingId];
 						const countText = count > 1 ? `×${count}` : '';
-						const blessingHtml = `<span class="buff-tag permanent" style="background:linear-gradient(135deg,rgba(39,174,96,0.25),rgba(46,204,113,0.25));border-color:#27ae60;" title="${blessing.desc}">
-							<span style="margin-right:3px;">${blessing.icon}</span>
-							${blessing.name}${countText}
-						</span>`;
-						list.innerHTML += blessingHtml;
+						tags.push(`<span class="buff-tag permanent" title="${blessing.desc}"><span class="buff-icon">${blessing.icon}</span>${blessing.name}${countText}</span>`);
 					}
 				});
 			}
 
-			// ★★★ 修复：最后检查是否完全没有内容 ★★★
-			if (list.innerHTML.trim() === '') {
-				list.innerHTML = '<span style="color:var(--text-secondary);font-size:0.8rem;">暂无效果</span>';
-			}
+			list.innerHTML = tags.join('') || '<span class="buff-empty">暂无效果</span>';
 		}			
 
 		function useSeniorHelpSkill() {
 			if (!gameState.hasSeniorHelpSkill) {
 				showModal('❌ 无法使用', '<p>你没有此技能。</p>',
-					[{ text: '确定', class: 'btn-primary', action: closeModal }]);
-				return;
-			}
-
-			// 如果免费次数用完，检查社交是否足够
-			if (gameState.seniorHelpUses <= 0 && gameState.social < 1) {
-				showModal('❌ 无法使用', '<p>社交值不足，无法使用技能。</p>',
 					[{ text: '确定', class: 'btn-primary', action: closeModal }]);
 				return;
 			}
@@ -1415,9 +1186,16 @@
 				const statusText = gameState.seniorHelpUses > 0 ? `免费${gameState.seniorHelpUses}/3` : `当前社交${gameState.social}`;
 				showModal('⚠️ 技能待生效',
 					`<p>你已经选择了对【${actionName}】使用师兄师姐救我。</p>
-					 <p style="color:var(--warning-color);">请先执行该操作后，才能再次使用技能。</p>
+					 <p style="color:var(--warning-color);">下次执行这项操作时科研+${gameState.nextActionBonus}，用完再来吧！</p>
 					 <p style="font-size:0.8rem;color:var(--text-secondary);">${statusText}</p>`,
 					[{ text: '知道了', class: 'btn-primary', action: closeModal }]);
+				return;
+			}
+
+			// 如果免费次数用完，检查社交是否足够
+			if (gameState.seniorHelpUses <= 0 && gameState.social < 1) {
+				showModal('❌ 无法使用', '<p>社交值不足，无法使用技能。</p>',
+					[{ text: '确定', class: 'btn-primary', action: closeModal }]);
 				return;
 			}
 
@@ -1428,7 +1206,7 @@
 			showModal('🆘 师兄师姐救我',
 				`<div style="text-align:center;margin-bottom:15px;">
 					<div style="font-size:2.5rem;margin-bottom:10px;">🆘</div>
-					<div style="font-size:1.1rem;font-weight:600;color:#f39c12;">师兄师姐救我</div>
+					<div style="font-size:1.1rem;font-weight:600;color:#8c530e;">师兄师姐救我</div>
 					<div style="font-size:0.8rem;color:var(--text-secondary);margin-top:5px;">${costText}</div>
 				</div>
 				<p>选择要加成的操作类型，下次执行该操作时科研能力将视为：</p>
@@ -1459,13 +1237,6 @@
 				return;
 			}
 
-			// 如果免费次数用完，检查好感度是否足够
-			if (gameState.teacherHelpUses <= 0 && gameState.favor < 1) {
-				showModal('❌ 无法使用', '<p>好感度不足，无法使用技能。</p>',
-					[{ text: '确定', class: 'btn-primary', action: closeModal }]);
-				return;
-			}
-
 			// ★★★ 检查是否已经有待生效的加成 ★★★
 			if (gameState.nextActionBonus > 0 && gameState.nextActionBonusSource === 'teacher') {
 				const actionName = gameState.nextActionBonusType === 'idea' ? '想idea'
@@ -1473,9 +1244,16 @@
 				const statusText = gameState.teacherHelpUses > 0 ? `免费${gameState.teacherHelpUses}/3` : `当前好感度${gameState.favor}`;
 				showModal('⚠️ 技能待生效',
 					`<p>你已经选择了对【${actionName}】使用导师救我。</p>
-					 <p style="color:var(--warning-color);">请先执行该操作后，才能再次使用技能。</p>
+					 <p style="color:var(--warning-color);">下次执行这项操作时科研+${gameState.nextActionBonus}，用完再来吧！</p>
 					 <p style="font-size:0.8rem;color:var(--text-secondary);">${statusText}</p>`,
 					[{ text: '知道了', class: 'btn-primary', action: closeModal }]);
+				return;
+			}
+
+			// 如果免费次数用完，检查好感度是否足够
+			if (gameState.teacherHelpUses <= 0 && gameState.favor < 1) {
+				showModal('❌ 无法使用', '<p>好感度不足，无法使用技能。</p>',
+					[{ text: '确定', class: 'btn-primary', action: closeModal }]);
 				return;
 			}
 
@@ -1486,7 +1264,7 @@
 			showModal('🛡️ 导师救我',
 				`<div style="text-align:center;margin-bottom:15px;">
 					<div style="font-size:2.5rem;margin-bottom:10px;">🛡️</div>
-					<div style="font-size:1.1rem;font-weight:600;color:#fd79a8;">导师救我</div>
+					<div style="font-size:1.1rem;font-weight:600;color:#a6255a;">导师救我</div>
 					<div style="font-size:0.8rem;color:var(--text-secondary);margin-top:5px;">${costText}</div>
 				</div>
 				<p>选择要加成的操作类型，下次执行该操作时科研能力将视为：</p>
@@ -1577,6 +1355,9 @@
 		}
 
 		function updateResearchResults() {
+			document.querySelectorAll('.research-stat[data-grade]').forEach(button => {
+				button.setAttribute('aria-pressed', String(!!paperFilterState[button.dataset.grade]));
+			});
 			document.getElementById('paper-a-count').textContent = gameState.paperA;
 			document.getElementById('paper-b-count').textContent = gameState.paperB;
 			document.getElementById('paper-c-count').textContent = gameState.paperC;
@@ -1606,7 +1387,10 @@
 
 			const paperList = document.getElementById('published-papers');
 			// ★★★ 根据筛选状态过滤论文 ★★★
-			const filteredPapers = gameState.publishedPapers.filter(p => paperFilterState[p.grade]);
+			// 推广回调使用原始论文下标，筛选后的行号不能用于扣费或写入推广状态。
+			const filteredPapers = gameState.publishedPapers
+				.map((paper, index) => ({ paper, index }))
+				.filter(({ paper }) => paperFilterState[paper.grade]);
 
 			if (filteredPapers.length === 0) {
 				if (gameState.publishedPapers.length === 0) {
@@ -1615,7 +1399,7 @@
 					paperList.innerHTML = '<p style="color:var(--text-secondary);font-size:0.75rem;text-align:center;">无匹配的论文（请选择筛选条件）</p>';
 				}
 			} else {
-				paperList.innerHTML = filteredPapers.map((p, index) => {
+				paperList.innerHTML = filteredPapers.map(({ paper: p, index }) => {
 					// ★★★ 获取会议名称 ★★★
 					const confName = p.conferenceInfo 
 						? `${p.conferenceInfo.name} ${p.conferenceInfo.year} (${p.grade}类)` 
@@ -1652,28 +1436,24 @@
 							<span>分:${p.score} 引:${p.citations}${citationMultiplierText}</span>
 						</div>
 						${statsInfo}
-						<div class="paper-promotions" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:3px;">
+						<div class="paper-promotions">
 							<button class="btn ${p.promotions?.arxiv ? '' : 'btn-info'}" 
-								style="padding:2px 5px;font-size:0.6rem;${p.promotions?.arxiv ? 'opacity:0.5;background:#ccc;color:#666;cursor:default;' : ''}" 
 								onclick="promotePaper(${index}, 'arxiv')" 
 								${p.promotions?.arxiv ? 'disabled' : ''}>
-								${p.promotions?.arxiv ? '✓arxiv' : '挂arxiv'}
+								${p.promotions?.arxiv ? '✓arXiv' : '挂 arXiv'}
 							</button>
 							<button class="btn ${p.promotions?.github ? '' : 'btn-success'}" 
-								style="padding:2px 5px;font-size:0.6rem;${p.promotions?.github ? 'opacity:0.5;background:#ccc;color:#666;cursor:default;' : ''}" 
 								onclick="promotePaper(${index}, 'github')" 
 								${p.promotions?.github ? 'disabled' : ''}>
-								${p.promotions?.github ? '✓开源' : 'github开源'}
+								${p.promotions?.github ? '✓开源' : 'GitHub 开源'}
 							</button>
 							<button class="btn ${p.promotions?.xiaohongshu ? '' : 'btn-accent'}"
-								style="padding:2px 5px;font-size:0.6rem;${p.promotions?.xiaohongshu ? 'opacity:0.5;background:#ccc;color:#666;cursor:default;' : ''}"
 								onclick="promotePaper(${index}, 'xiaohongshu')"
 								${p.promotions?.xiaohongshu ? 'disabled' : ''}>
 								${p.promotions?.xiaohongshu ? '✓小红书' : '小红书宣传'}
 							</button>
 							${(p.grade === 'A' || p.grade === 'S') ? `
 							<button class="btn ${p.promotions?.quantumbit ? '' : 'btn-warning'}"
-								style="padding:2px 5px;font-size:0.6rem;${p.promotions?.quantumbit ? 'opacity:0.5;background:#ccc;color:#666;cursor:default;' : ''}"
 								onclick="promotePaper(${index}, 'quantumbit')"
 								${p.promotions?.quantumbit ? 'disabled' : ''}
 								title="有效分数+25%中稿分">
@@ -1721,7 +1501,6 @@
 				const btn = document.getElementById(id);
 				if (!btn) return;
 				btn.disabled = allUsed;
-				btn.style.opacity = allUsed ? '0.5' : '1';
 				// ★★★ 新增：确保禁用状态下不可点击 ★★★
 				btn.style.pointerEvents = allUsed ? 'none' : 'auto';
 			});
@@ -1730,92 +1509,129 @@
 
 			// 显示剩余行动次数
 			const actionCountDisplay = actionLimit > 1
-				? ` (${actionsRemaining}/${actionLimit})`
+				? ` <small class="remaining-actions">(${actionsRemaining}/${actionLimit})</small>`
 				: '';
 			
 			// 改为2行布局：第一行图标+文字，第二行效果
 			document.getElementById('btn-read').innerHTML = `
-				<div class="action-top"><i class="fas fa-book-open"></i><span>看论文${actionCountDisplay}</span></div>
+				<div class="action-top"><svg class="control-icon" aria-hidden="true"><use href="#icon-book-open"/></svg><span>看论文${actionCountDisplay}</span></div>
 				<span class="action-cost">${formatCost(costs.read)}</span>`;
 			document.getElementById('btn-work').innerHTML = `
-				<div class="action-top"><i class="fas fa-briefcase"></i><span>打工${actionCountDisplay}</span></div>
+				<div class="action-top"><svg class="control-icon" aria-hidden="true"><use href="#icon-briefcase"/></svg><span>打工${actionCountDisplay}</span></div>
 				<span class="action-cost">${formatCost(costs.work)}</span>`;
 			document.getElementById('btn-idea').innerHTML = `
-				<div class="action-top"><i class="fas fa-lightbulb"></i><span>想idea${actionCountDisplay}</span></div>
+				<div class="action-top"><svg class="control-icon" aria-hidden="true"><use href="#icon-lightbulb"/></svg><span>想idea${actionCountDisplay}</span></div>
 				<span class="action-cost">${formatCost(costs.idea)}</span>`;
 			document.getElementById('btn-experiment').innerHTML = `
-				<div class="action-top"><i class="fas fa-vial"></i><span>做实验${actionCountDisplay}</span></div>
+				<div class="action-top"><svg class="control-icon" aria-hidden="true"><use href="#icon-vial"/></svg><span>做实验${actionCountDisplay}</span></div>
 				<span class="action-cost">${formatCost(costs.experiment)}</span>`;
 			document.getElementById('btn-write').innerHTML = `
-				<div class="action-top"><i class="fas fa-pen-fancy"></i><span>写论文${actionCountDisplay}</span></div>
+				<div class="action-top"><svg class="control-icon" aria-hidden="true"><use href="#icon-pen-fancy"/></svg><span>写论文${actionCountDisplay}</span></div>
 				<span class="action-cost">${formatCost(costs.write)}</span>`;
 		}
 
-        // ==================== 事件预告系统 ====================
+		// 获取月份的固定事件
+		function getCalendarEvents(year, month) {
+			const events = [];
+
+			// ★★★ 第一年第一月：导师选择 ★★★
+			if (year === 1 && month === 1) {
+				events.push({ icon: '👨‍🏫', name: '选择导师', desc: '入学第一件事：选择你的导师', color: 'rgba(108,92,231,0.25)' });
+			}
+
+			// ★★★ 修改：第6年（延毕年）没有寒暑假和奖学金 ★★★
+			const isYear6 = year === 6;
+			// ★★★ 富可敌国：寒假压岁钱+4 ★★★
+			const isRichCharacter = !gameState.isReversed && gameState.character === 'rich';
+			const winterMoneyDesc = isRichCharacter ? '压岁钱+4' : '压岁钱+1';
+
+			if (month === 5) {
+				if (isYear6) {
+					events.push({ icon: '🔬', name: '全力科研', desc: '延毕年没有寒假，专心冲击Nature', color: 'rgba(155,89,182,0.25)' });
+				} else {
+					events.push({ icon: '❄️', name: '寒假', desc: `回家过年，${winterMoneyDesc}，回复已损SAN的10%（向上取整）`, color: 'rgba(116,185,255,0.25)' });
+				}
+			}
+			if (month === 9) {
+				const ccigLocation = CCIG_LOCATIONS[(year - 1) % CCIG_LOCATIONS.length];
+				events.push({ icon: '🏛️', name: '领域年会', desc: `中国图象图形学学会年会 @ ${ccigLocation}`, color: 'rgba(231,76,60,0.25)' });
+			}
+			if (month === 11) {
+				if (isYear6) {
+					events.push({ icon: '🔬', name: '全力科研', desc: '延毕年没有暑假，专心冲击Nature', color: 'rgba(155,89,182,0.25)' });
+				} else {
+					events.push({ icon: '☀️', name: '暑假', desc: '暑假休息，回复已损SAN的20%（向上取整）', color: 'rgba(253,203,110,0.25)' });
+				}
+			}
+			if (month === 1 && year >= 2) {
+				if (isYear6) {
+					events.push({ icon: '🔬', name: '全力科研', desc: '延毕年没有奖学金评定', color: 'rgba(155,89,182,0.25)' });
+				} else {
+					const req = { 2: 1, 3: 3, 4: 6, 5: 9 }[year] || 9;
+					const reward = { 2: 5, 3: 5, 4: 8, 5: 8 }[year] || 8;
+					events.push({ icon: '🎓', name: '奖学金', desc: `要求科研分≥${req}，奖励${reward}金`, color: 'rgba(108,92,231,0.25)' });
+				}
+			}
+			if (month === 2) {
+				events.push({ icon: '🎁', name: '教师节', desc: '可选择送礼物给导师', color: 'rgba(253,121,168,0.25)' });
+			}
+			if (month === 12) {
+				events.push({ icon: '📅', name: '学年总结', desc: '回顾这一年的经历', color: 'rgba(162,155,254,0.25)' });
+
+				// 转博判断
+				if (year === 2) {
+					events.push({ icon: '🎓', name: '转博机会', desc: '科研分达标可选择转博', color: 'rgba(0,184,148,0.25)' });
+				} else if (year === 3 && !(gameState.degree === 'phd' && gameState.year <= 3)) {
+					events.push({ icon: '🎓', name: '硕士毕业/转博', desc: '达标毕业，高分可转博', color: 'rgba(0,184,148,0.25)' });
+				} else if (year === 5) {
+					// ★★★ 博士第5年12月：毕业或延毕选择 ★★★
+					events.push({ icon: '🏆', name: '博士毕业/延毕', desc: '达毕业线并发表过Nature正刊或子刊，可再留1年', color: 'rgba(184,134,11,0.25)' });
+				} else if (year === 6) {
+					// ★★★ 第6年：博士毕业 ★★★
+					events.push({ icon: '🎓', name: '博士毕业', desc: '延毕年结束，顺利博士毕业', color: 'rgba(0,184,148,0.25)' });
+				}
+			}
+
+			// ★★★ 第7月：随机事件 ★★★
+			if (month === 7) {
+				events.push({ icon: '🎲', name: '合作事件', desc: '指导毕设、同门或师兄师姐合作、指导师弟师妹，若无合适事件则跳过', color: 'rgba(0,184,148,0.2)' });
+			}
+
+			// ★★★ 第3年第3月：留言板事件 ★★★
+			if (year === (gameState.feedbackEventYear || 3) && month === 3) {
+				events.push({ icon: '💬', name: '留言板', desc: '留下你的游戏感想', color: 'rgba(253,121,168,0.25)' });
+			}
+
+			// ★★★ 第4年第3月：导师指派师弟师妹事件 ★★★
+			if (year === 4 && year !== gameState.feedbackEventYear && month === 3) {
+				events.push({ icon: '👨‍🏫', name: '指派师弟师妹', desc: '导师让你带一位新生', color: 'rgba(108,92,231,0.25)' });
+			}
+
+			// 偶数月随机事件（排除已有固定事件的月份）
+			if (month % 2 === 0 && month !== 2 && month !== 12) {
+				events.push({ icon: '🎲', name: '随机事件', desc: '可能遇到各种随机事件', color: 'rgba(0,184,148,0.2)' });
+			}
+
+			return events;
+		}
+
+		// 预告和完整日历共用月份安排，审稿与当月事件可以同时出现。
 		function getUpcomingEvents() {
 			const events = [];
-			
 			for (let i = 1; i <= 2; i++) {
-				let checkMonth = gameState.month + i;
-				let checkYear = gameState.year;
-				
-				if (checkMonth > 12) {
-					checkMonth -= 12;
-					checkYear++;
+				if (gameState.totalMonths + i > gameState.maxYears * 12) break;
+				const next = gameState.month + i;
+				const month = (next - 1) % 12 + 1;
+				const year = gameState.year + (next > 12 ? 1 : 0);
+				const label = i === 1 ? '下月' : '2月后';
+				const reviews = gameState.papers.filter(p => p?.reviewing && p.reviewMonths === i).length;
+				if (reviews) {
+					events.push({ month: i, label, name: reviews > 1 ? `${reviews}篇审稿结果` : '审稿结果', icon: '📬', color: 'rgba(99,110,114,0.15)' });
 				}
-				
-				const checkTotalMonths = gameState.totalMonths + i;
-				const maxMonths = gameState.maxYears * 12;
-				if (checkTotalMonths > maxMonths) continue;
-				
-				let monthEvents = [];  // 一个月可能有多个事件
-				
-				// ★★★ 新增：检查审稿结果 ★★★
-				let reviewCount = 0;
-				gameState.papers.forEach((paper, idx) => {
-					if (paper && paper.reviewing) {
-						const remainingMonths = paper.reviewMonths - i;
-						if (remainingMonths <= 0) {
-							reviewCount++;
-						}
-					}
-				});
-				if (reviewCount > 0) {
-					monthEvents.push({
-						name: reviewCount > 1 ? `${reviewCount}篇审稿结果` : '审稿结果',
-						icon: '📬'
-					});
+				for (const event of getCalendarEvents(year, month)) {
+					events.push({ ...event, month: i, label });
 				}
-				
-				// 原有事件检测
-				if (checkMonth === 5) {
-					monthEvents.push({ name: '寒假', icon: '❄️' });
-				} else if (checkMonth === 9) {
-					monthEvents.push({ name: '领域年会', icon: '🏛️' });  // ★★★ 新增 ★★★
-				} else if (checkMonth === 11) {
-					monthEvents.push({ name: '暑假', icon: '☀️' });
-				} else if (checkMonth === 1 && checkYear >= 2) {
-					monthEvents.push({ name: '奖学金', icon: '🎓' });
-				} else if (checkMonth === 2) {
-					monthEvents.push({ name: '教师节', icon: '🎁' });
-				} else if (checkMonth === 12) {
-					monthEvents.push({ name: '学年总结', icon: '📅' });
-				} else if (checkMonth % 2 === 0 && monthEvents.length === 0) {
-					// 只有没有其他事件时才显示随机事件
-					monthEvents.push({ name: '随机事件', icon: '🎲' });
-				}
-				
-				// 添加到事件列表
-				monthEvents.forEach(evt => {
-					events.push({
-						month: i,
-						name: evt.name,
-						icon: evt.icon,
-						label: i === 1 ? '下月' : '2月后'
-					});
-				});
 			}
-			
 			return events;
 		}
 
@@ -1825,40 +1641,13 @@
 
 			const events = getUpcomingEvents();
 
-			// ★★★ 日历按钮放在右边 ★★★
-			const calendarBtn = `<button class="btn btn-info" style="padding:3px 8px;font-size:0.7rem;margin-left:auto;vertical-align:middle;" onclick="event.stopPropagation();showFullCalendar()" title="查看完整事件日历"><i class="fas fa-calendar-alt"></i> 日历</button>`;
-
-			if (events.length === 0) {
-				previewEl.innerHTML = calendarBtn;
-				return;
-			}
-
-			// ★★★ 预报文字 ★★★
+			const calendarBtn = '<button class="btn btn-info" onclick="event.stopPropagation();showFullCalendar()" title="查看完整事件日历"><svg class="control-icon" aria-hidden="true"><use href="#icon-calendar-alt"/></svg> 日历</button>';
 			const previewHtml = events.map(e =>
-				`<span style="margin-left:6px;padding:3px 8px;background:${getEventColor(e.name)};border-radius:10px;font-size:0.8rem;font-weight:500;white-space:nowrap;vertical-align:middle;">${e.icon} ${e.label}:${e.name}</span>`
+				`<span class="event-hint" style="--event-bg:${e.color}">${e.icon} ${e.label} · ${e.name}</span>`
 			).join('');
-
-			// 使用 flex 布局让它们垂直居中对齐
-			previewEl.style.display = 'inline-flex';
-			previewEl.style.alignItems = 'center';
-			previewEl.style.width = '100%';
-
-			// ★★★ 日历按钮放在最右边 ★★★
-			previewEl.innerHTML = `${previewHtml}${calendarBtn}`;
+			previewEl.innerHTML = previewHtml + calendarBtn;
 		}
 
-		function getEventColor(eventName) {
-			const colors = {
-				'寒假': 'rgba(116,185,255,0.25)',
-				'暑假': 'rgba(253,203,110,0.25)',
-				'奖学金': 'rgba(108,92,231,0.25)',
-				'教师节': 'rgba(253,121,168,0.25)',
-				'随机事件': 'rgba(0,184,148,0.2)',
-				'学年总结': 'rgba(162,155,254,0.25)',
-				'CCIG': 'rgba(231,76,60,0.25)'  // ★★★ 新增：红色系代表中国 ★★★
-			};
-			return colors[eventName] || 'rgba(99,110,114,0.15)';
-		}
 		// ==================== 显示完整事件日历 ====================
 		function showFullCalendar() {
 			// ★★★ 修改：始终显示6年（含可选延毕年）★★★
@@ -1869,168 +1658,54 @@
 				return ((gameMonth - 1 + 8) % 12) + 1;
 			}
 
-			// 获取月份的固定事件
-			function getMonthEvent(year, month) {
-				const events = [];
-
-				// ★★★ 第一年第一月：导师选择 ★★★
-				if (year === 1 && month === 1) {
-					events.push({ icon: '👨‍🏫', name: '选择导师', desc: '入学第一件事：选择你的导师', color: 'rgba(108,92,231,0.25)' });
-				}
-
-				// ★★★ 修改：第6年（延毕年）没有寒暑假和奖学金 ★★★
-				const isYear6 = year === 6;
-				// ★★★ 富可敌国：寒假压岁钱+4 ★★★
-				const isRichCharacter = !gameState.isReversed && gameState.character === 'rich';
-				const winterMoneyDesc = isRichCharacter ? '压岁钱+4' : '压岁钱+1';
-
-				if (month === 5) {
-					if (isYear6) {
-						events.push({ icon: '🔬', name: '全力科研', desc: '延毕年没有寒假，专心冲击Nature', color: 'rgba(155,89,182,0.25)' });
-					} else {
-						events.push({ icon: '❄️', name: '寒假', desc: `回家过年，${winterMoneyDesc}，SAN+2`, color: 'rgba(116,185,255,0.25)' });
-					}
-				}
-				if (month === 9) {
-					// ★★★ 新增：CCIG事件 ★★★
-					const ccigLocations = ['合肥', '成都', '苏州', '西安', '重庆'];
-					const ccigLocation = ccigLocations[(year - 1) % 5];
-					events.push({ icon: '🏛️', name: '领域年会', desc: `中国图象图形学学会年会 @ ${ccigLocation}`, color: 'rgba(231,76,60,0.25)' });
-				}
-				if (month === 11) {
-					if (isYear6) {
-						events.push({ icon: '🔬', name: '全力科研', desc: '延毕年没有暑假，专心冲击Nature', color: 'rgba(155,89,182,0.25)' });
-					} else {
-						events.push({ icon: '☀️', name: '暑假', desc: '暑假休息，SAN+3', color: 'rgba(253,203,110,0.25)' });
-					}
-				}
-				if (month === 1 && year >= 2) {
-					if (isYear6) {
-						events.push({ icon: '🔬', name: '全力科研', desc: '延毕年没有奖学金评定', color: 'rgba(155,89,182,0.25)' });
-					} else {
-						const req = { 2: 1, 3: 3, 4: 6, 5: 9 }[year] || 9;
-						const reward = { 2: 5, 3: 5, 4: 8, 5: 8 }[year] || 8;
-						events.push({ icon: '🎓', name: '奖学金', desc: `要求科研分≥${req}，奖励${reward}金`, color: 'rgba(108,92,231,0.25)' });
-					}
-				}
-				if (month === 2) {
-					events.push({ icon: '🎁', name: '教师节', desc: '可选择送礼物给导师', color: 'rgba(253,121,168,0.25)' });
-				}
-				if (month === 12) {
-					events.push({ icon: '📅', name: '学年总结', desc: '回顾这一年的经历', color: 'rgba(162,155,254,0.25)' });
-
-					// 转博判断
-					if (year === 2) {
-						events.push({ icon: '🎓', name: '转博机会', desc: '科研分达标可选择转博', color: 'rgba(0,184,148,0.25)' });
-					} else if (year === 3) {
-						events.push({ icon: '🎓', name: '硕士毕业/转博', desc: '达标毕业，高分可转博', color: 'rgba(0,184,148,0.25)' });
-					} else if (year === 5) {
-						// ★★★ 博士第5年12月：毕业或延毕选择 ★★★
-						events.push({ icon: '🏆', name: '博士毕业/延毕', desc: '发过Nature可选择延毕冲刺', color: 'rgba(184,134,11,0.25)' });
-					} else if (year === 6) {
-						// ★★★ 第6年：博士毕业 ★★★
-						events.push({ icon: '🎓', name: '博士毕业', desc: '延毕年结束，顺利博士毕业', color: 'rgba(0,184,148,0.25)' });
-					}
-				}
-
-				// ★★★ 第7月：随机事件 ★★★
-				if (month === 7) {
-					events.push({ icon: '🎲', name: '随机事件', desc: '可能遇到各种随机事件', color: 'rgba(0,184,148,0.2)' });
-				}
-
-				// ★★★ 第3年第3月：留言板事件 ★★★
-				if (year === 3 && month === 3) {
-					events.push({ icon: '💬', name: '留言板', desc: '留下你的游戏感想', color: 'rgba(253,121,168,0.25)' });
-				}
-
-				// ★★★ 第4年第3月：导师指派师弟师妹事件 ★★★
-				if (year === 4 && month === 3) {
-					events.push({ icon: '👨‍🏫', name: '指派师弟师妹', desc: '导师让你带一位新生', color: 'rgba(108,92,231,0.25)' });
-				}
-
-				// 偶数月随机事件（排除已有固定事件的月份）
-				if (month % 2 === 0 && month !== 2 && month !== 12) {
-					events.push({ icon: '🎲', name: '随机事件', desc: '可能遇到各种随机事件', color: 'rgba(0,184,148,0.2)' });
-				}
-
-				return events;
-			}
-			
 			let html = '<div style="max-height:60vh;overflow-y:auto;">';
 			
 			// 当前进度指示
 			const currentYear = gameState.year || 1;
 			const currentMonth = gameState.month || 1;
 			const degree = gameState.degree || 'master';
-			const totalYears = degree === 'master' ? 3 : 5;
+			const totalYears = gameState.maxYears || (degree === 'master' ? 3 : 5);
 			
-			html += `
-			<div style="padding:10px;background:linear-gradient(135deg,rgba(108,92,231,0.1),rgba(162,155,254,0.1));border-radius:8px;margin-bottom:12px;text-align:center;">
-				<div style="font-size:0.85rem;color:var(--primary-color);font-weight:600;">
-					📍 当前进度：第${currentYear}年第${currentMonth}月（${degree === 'master' ? '硕士' : '博士'}）
-				</div>
-				<div style="font-size:0.75rem;color:var(--text-secondary);margin-top:4px;">
-					剩余 ${(totalYears * 12) - gameState.totalMonths} 个月
-				</div>
-			</div>
-			`;
+			html += `<div class="calendar-progress">
+				<strong>第${currentYear}年第${currentMonth}月（${degree === 'master' ? '硕士' : '博士'}）</strong>
+				<span>剩余 ${totalYears * 12 - gameState.totalMonths} 个月</span>
+			</div>`;
 			
 			// 遍历5年
 			for (let year = 1; year <= maxYears; year++) {
 				const isCurrentYear = year === currentYear;
-				const yearBg = isCurrentYear ? 'linear-gradient(135deg,rgba(108,92,231,0.1),rgba(253,121,168,0.1))' : 'var(--light-bg)';
-				const yearBorder = isCurrentYear ? '2px solid var(--primary-color)' : '1px solid var(--border-color)';
 				
 				// 年份标题
 				let yearLabel = `第${year}年`;
-				if (year <= 3) yearLabel += '（硕士）';
+				if (year <= 2) yearLabel += '（硕士）';
 				if (year >= 4 && year <= 5) yearLabel += '（博士）';
 				if (year === 6) yearLabel += '（可选延毕）';  // ★★★ 修改：可选延毕年 ★★★
-				if (year === 3) yearLabel += ' / 硕士毕业年';
+				if (year === 3) yearLabel += degree === 'phd' && currentYear <= 3 ? '（博士）' : '（硕士毕业或攻读博士）';
 				if (year === 5) yearLabel += ' / 博士毕业年';
 				if (year === 6) yearLabel += ' / 冲刺Nature';  // ★★★ 延毕年目标 ★★★
 				
 				html += `
-				<div style="margin-bottom:15px;padding:12px;background:${yearBg};border-radius:10px;border:${yearBorder};">
-					<div style="font-weight:600;color:var(--primary-color);margin-bottom:10px;font-size:0.9rem;display:flex;align-items:center;gap:6px;">
-						${isCurrentYear ? '📍' : '📆'} ${yearLabel}
-					</div>
-					<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
+					<div class="calendar-year ${isCurrentYear ? 'current' : ''}">
+						<h4>${isCurrentYear ? '📍' : '📆'} ${yearLabel}</h4>
+						<div class="calendar-grid">
 				`;
 				
 				// 遍历12个月
 				for (let month = 1; month <= 12; month++) {
 					const realMonth = gameMonthToRealMonth(month);
-					const events = getMonthEvent(year, month);
+					const events = getCalendarEvents(year, month);
 					const isCurrentMonthCell = isCurrentYear && month === currentMonth;
 					const isPast = (year < currentYear) || (year === currentYear && month < currentMonth);
 					
-					const cellBg = isCurrentMonthCell 
-						? 'linear-gradient(135deg,var(--primary-color),var(--secondary-color))' 
-						: isPast 
-							? 'rgba(149,165,166,0.2)' 
-							: 'var(--card-bg)';
-					const cellColor = isCurrentMonthCell ? 'white' : isPast ? 'var(--text-secondary)' : 'var(--text-primary)';
-					const cellBorder = isCurrentMonthCell ? 'none' : '1px solid var(--border-color)';
-					
-					html += `
-					<div style="padding:6px;background:${cellBg};border-radius:6px;border:${cellBorder};min-height:50px;">
-						<div style="font-size:0.7rem;font-weight:600;color:${cellColor};margin-bottom:4px;">
-							${month}月<span style="font-size:0.6rem;opacity:0.8;">（${realMonth}月）</span>
-						</div>
-					`;
+					html += `<div class="calendar-day ${isCurrentMonthCell ? 'current' : isPast ? 'past' : ''}">
+						<b>${month}月</b><small>（${realMonth}月）</small>`;
 					
 					if (events.length > 0) {
 						events.forEach(evt => {
-							const evtColor = isCurrentMonthCell ? 'rgba(255,255,255,0.9)' : isPast ? 'var(--text-secondary)' : '';
-							html += `
-							<div style="font-size:0.6rem;padding:2px 4px;background:${isCurrentMonthCell ? 'rgba(255,255,255,0.2)' : evt.color};border-radius:4px;margin-bottom:2px;color:${evtColor};" title="${evt.desc}">
-								${evt.icon} ${evt.name}
-							</div>
-							`;
+							html += `<div class="calendar-event" style="--event-bg:${evt.color}" title="${evt.desc}">${evt.icon} ${evt.name}</div>`;
 						});
 					} else {
-						html += `<div style="font-size:0.55rem;color:${isCurrentMonthCell ? 'rgba(255,255,255,0.7)' : 'var(--text-secondary)'};text-align:center;">无固定事件</div>`;
+						html += '<span class="calendar-quiet">无固定事件</span>';
 					}
 					
 					html += '</div>';
@@ -2096,11 +1771,6 @@
 
 			let html = `
 			<style>
-				.cb-container { max-height: 60vh; overflow-y: auto; }
-				.cb-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
-				.cb-tab { flex: 1; padding: 8px; border-radius: 8px; border: none; cursor: pointer; font-size: 0.85rem; font-weight: 600; transition: all 0.2s; }
-				.cb-tab.curse-tab { background: ${page === 'curses' ? 'linear-gradient(135deg,#e74c3c,#c0392b)' : 'rgba(231,76,60,0.15)'}; color: ${page === 'curses' ? 'white' : '#e74c3c'}; }
-				.cb-tab.blessing-tab { background: ${page === 'blessings' ? 'linear-gradient(135deg,#27ae60,#1e8449)' : 'rgba(39,174,96,0.15)'}; color: ${page === 'blessings' ? 'white' : '#27ae60'}; }
 				.cb-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin: 8px 0; border-radius: 10px; }
 				.cb-item.curse { background: rgba(231,76,60,0.1); border-left: 4px solid #e74c3c; }
 				.cb-item.blessing { background: rgba(39,174,96,0.1); border-left: 4px solid #27ae60; }
@@ -2123,13 +1793,9 @@
 			</style>
 			<div class="cb-container">
 				<!-- 分页标签 -->
-				<div class="cb-tabs">
-					<button class="cb-tab curse-tab" onclick="showCurseBlessingModal('curses')">
-						💀 诅咒 ${curseCount > 0 ? `(${curseCount})` : ''}
-					</button>
-					<button class="cb-tab blessing-tab" onclick="showCurseBlessingModal('blessings')">
-						⭐ 祝福 ${blessingCount > 0 ? `(${blessingCount})` : ''}
-					</button>
+					<div class="view-tabs" aria-label="本局难度效果">
+						<button class="btn" aria-pressed="${page === 'curses'}" onclick="showCurseBlessingModal('curses')">💀 诅咒 ${curseCount || ''}</button>
+						<button class="btn" aria-pressed="${page === 'blessings'}" onclick="showCurseBlessingModal('blessings')">⭐ 祝福 ${blessingCount || ''}</button>
 				</div>
 			`;
 

@@ -55,6 +55,7 @@
 
             const achievements = collectAchievements(endingType);
             recordAchievements(achievements);
+            savePlayerRecord(endingType, achievements, gameState.isReversed);
 
             // ★★★ 游戏结束时批量写入投稿数据（节省数据库流量）★★★
             batchRecordSubmissions();
@@ -272,11 +273,18 @@
 			return a;
 		}
 
-		// ★★★ 新增：游戏内成就检测（实时检测可达成的成就）★★★
-		function checkInGameAchievements() {
-			const earnedThisGame = gameState.earnedAchievementsThisGame || [];
-			const newAchievements = [];
+		// 即时事件和每月检查共用本局去重。读档后 earnedAchievementsThisGame 也会恢复。
+		function awardGameAchievement(ach) {
+			const earned = gameState.earnedAchievementsThisGame ??= [];
+			if (earned.includes(ach)) return false;
+			earned.push(ach);
+			const reward = typeof getAchievementRarityReward === 'function' ? getAchievementRarityReward(ach) : 5;
+			gameState.achievementCoins = (gameState.achievementCoins || 0) + reward;
+			addLog('🏆 成就达成', ach, `获得${reward}成就币！`);
+			return true;
+		}
 
+		function checkInGameAchievements() {
 			// 检测各种可在游戏中途达成的成就
 			const achievementsToCheck = [];
 
@@ -423,38 +431,25 @@
 			// ★★★ 新增：整装待发 - 同时拥有电动车+遮阳伞+羽绒服 ★★★
 			if (gameState.bikeUpgrade === 'ebike' && gameState.hasParasol && gameState.hasDownJacket) achievementsToCheck.push('🎒 整装待发');
 
-			// 检查哪些是新获得的
-			achievementsToCheck.forEach(ach => {
-				if (!earnedThisGame.includes(ach)) {
-					newAchievements.push(ach);
-				}
-			});
-
-			// 为新成就添加奖励（根据稀有度）
-			newAchievements.forEach(ach => {
-				gameState.earnedAchievementsThisGame.push(ach);
-				// ★★★ 修改：根据全球统计稀有度计算奖励 ★★★
-				// 完成率 > 5%: 5成就币
-				// 完成率 2%-5%: 10成就币
-				// 完成率 0.4%-2%: 15成就币
-				// 完成率 < 0.4%: 20成就币
-				const reward = typeof getAchievementRarityReward === 'function'
-					? getAchievementRarityReward(ach)
-					: 5;
-				gameState.achievementCoins = (gameState.achievementCoins || 0) + reward;
-				addLog('🏆 成就达成', ach, `获得${reward}成就币！`);
-			});
-
-			return newAchievements;
+			return achievementsToCheck.filter(awardGameAchievement);
 		}
 
+
+		function returnToEnding() {
+			if (!currentEndingData) return closeModal();
+			const { title, desc, emoji, endingType } = currentEndingData;
+			showEndingModal(title, desc, emoji, endingType);
+		}
+
+		function getVisibleAchievements() {
+			if (currentEndingData) return new Set(collectAchievements(currentEndingData.endingType));
+			return getHistoryAchievements();
+		}
 
 		function showEndingModal(title, desc, emoji, endingType) {
 			currentEndingData = { title, desc, emoji, endingType };
 
 			const achievements = collectAchievements(endingType);
-			savePlayerRecord(endingType, achievements, gameState.isReversed);
-			const locked = ALL_ACHIEVEMENTS.filter(x => !achievements.includes(x));
 
 			const failedEndings = ['quit', 'burnout', 'expelled', 'poor', 'delay', 'isolated'];  // ★★★ 修复：添加isolated ★★★
 			const isFailed = failedEndings.includes(endingType);
@@ -474,15 +469,13 @@
 				</div>`;
 			}
 
-			// ★★★ 移除顶部玩家统计 ★★★
-		let html = `
-			<div style="text-align:center;margin-bottom:15px;">
-				<div style="display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:10px;">
-					<span style="font-size:2.5rem;">${emoji}</span>
-					<span style="font-size:1.5rem;font-weight:700;color:var(--primary-color);">${title}</span>
-				</div>
-				<div style="color:var(--text-secondary);line-height:1.5;font-size:0.9rem;">${desc}</div>
-			</div>`;
+			const tone = isFailed ? 'failed' : endingType.startsWith('true_') || endingType === 'nobel_start'
+				? 'rare' : endingType.includes('master') ? 'master' : 'doctor';
+			let html = `
+				<div class="ending-hero ${tone}">
+					<div><span>${emoji}</span>${title}</div>
+					<p>${desc}</p>
+				</div>`;
 
 			// ★★★ 玩家统计放到作者广告栏上方 ★★★
 			html += renderPlayerStatsHTML('default');
@@ -518,13 +511,13 @@
 			const isTrueEnding = endingType === 'true_phd' || endingType === 'true_devotion';
 			if (isTrueEnding) {
 				html += `
-				<div style="background:linear-gradient(135deg,rgba(255,215,0,0.2),rgba(255,140,0,0.2));border-radius:16px;padding:15px;margin-bottom:12px;border:2px solid rgba(255,140,0,0.5);">
+				<div class="ending-letter">
 					<div style="text-align:center;margin-bottom:12px;">
 						<div style="font-size:1.5rem;margin-bottom:8px;">🎊</div>
-						<div style="font-size:1.1rem;font-weight:700;color:#d68910;">恭喜你达成了真实结局！</div>
+						<div style="font-size:1.1rem;font-weight:700;color:#854b06;">恭喜你达成了真实结局！</div>
 					</div>
-					<div style="background:white;border-radius:10px;padding:15px;font-size:0.85rem;line-height:1.8;">
-						<div style="margin-bottom:12px;"><strong style="color:#d68910;">📝 作者寄语：</strong></div>
+					<div class="ending-letter-text">
+						<div style="margin-bottom:12px;"><strong style="color:#854b06;">📝 作者寄语：</strong></div>
 						<div style="margin-bottom:10px;"><strong>如果你是在读研究生：</strong><br>祝你在读研路上一帆风顺，不忘初心，聪明勇敢有力气！💪</div>
 						<div style="margin-bottom:10px;"><strong>如果你还没开始读研/读博：</strong><br>这是一个初步体会研究生生活的游戏，好好想想自己想要的是什么。🤔</div>
 						<div><strong>如果你已经毕业了：</strong><br>那就权当重温那段逝去的时光吧，在游戏里大杀四方！🎮</div>
@@ -534,42 +527,31 @@
 			}
 
 			// ★★★ 调整顺序：生涯总结在前 ★★★
-			// 生涯总结 - 浅粉黄渐变背景（成就整合到此栏目底部）
-			html += `<div style="background:linear-gradient(180deg,rgba(254,215,170,0.5) 0%,rgba(252,165,165,0.4) 100%);border-radius:16px;padding:15px;margin-bottom:12px;">
-				<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;font-size:0.8rem;color:#374151;">
+			// 生涯总结与成就
+			html += `<div class="ending-stats">
+				<div class="ending-values">
 					<div>👤 角色：${gameState.characterName}</div>
 					<div>📅 历时：${gameState.totalMonths}个月</div>
 					<div>📊 科研分：${gameState.totalScore}</div>
 					<div>📝 论文数：${gameState.publishedPapers.length}</div>
-					<div><span style="color:#e74c3c;font-weight:bold;">🅰️</span> A类：${gameState.paperA} <span style="color:#3498db;font-weight:bold;margin-left:6px;">🅱️</span> B类：${gameState.paperB}</div>
-					<div>©️ C类：${gameState.paperC} 📈 引用：${gameState.totalCitations}</div>
-					<div>🏆 Nature：${gameState.paperNature || 0} 📚 子刊：${gameState.paperNatureSub || 0}</div>
+					<div><span><span style="color:#e74c3c;font-weight:bold;">🅰️</span> A类：${gameState.paperA}</span> <span><span style="color:#3498db;font-weight:bold;margin-left:6px;">🅱️</span> B类：${gameState.paperB}</span></div>
+					<div><span>©️ C类：${gameState.paperC}</span> <span>📈 引用：${gameState.totalCitations}</span></div>
+					<div><span>🏆 Nature：${gameState.paperNature || 0}</span> <span>📚 子刊：${gameState.paperNatureSub || 0}</span></div>
 					<div>👥 关系人数：${(gameState.relationships || []).length}</div>
-					<div>🧠 科研：${gameState.research} 👥 社交：${gameState.social}</div>
-					<div>❤️ 好感：${gameState.favor} 💰 金币：${gameState.gold}</div>
+					<div><span>🧠 科研：${gameState.research}</span> <span>👥 社交：${gameState.social}</span></div>
+					<div><span>❤️ 好感：${gameState.favor}</span> <span>💰 金币：${gameState.gold}</span></div>
 					<div>💖 SAN上限：${gameState.sanMax || 20}</div>
 					<div>💀 难度分：<span style="color:${(gameState.difficultyPoints || 0) > 0 ? '#ef4444' : (gameState.difficultyPoints || 0) < 0 ? '#10b981' : '#6b7280'};font-weight:600;">${(gameState.difficultyPoints || 0) > 0 ? '+' + gameState.difficultyPoints : gameState.difficultyPoints || 0}</span></div>
 				</div>
-				<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;font-size:0.75rem;">
-					<span style="padding:3px 8px;border-radius:12px;${gameState.hasLover ? 'background:rgba(236,72,153,0.2);color:#ec4899;' : 'background:rgba(156,163,175,0.2);color:#9ca3af;'}">
-						💕 恋人${gameState.hasLover ? ' ✓' : ' ✗'}
-					</span>
-					<span style="padding:3px 8px;border-radius:12px;${gameState.bigBullCooperation ? 'background:rgba(16,185,129,0.2);color:#10b981;' : 'background:rgba(156,163,175,0.2);color:#9ca3af;'}">
-						🎓 联培${gameState.bigBullCooperation ? ' ✓' : ' ✗'}
-					</span>
-					<span style="padding:3px 8px;border-radius:12px;${gameState.ailabInternship ? 'background:rgba(59,130,246,0.2);color:#3b82f6;' : 'background:rgba(156,163,175,0.2);color:#9ca3af;'}">
-						🏢 实习${gameState.ailabInternship ? ' ✓' : ' ✗'}
-					</span>
+				<div class="ending-milestones">
+					<span class="${gameState.hasLover ? 'met' : ''}">💕 恋人${gameState.hasLover ? ' ✓' : ' ✗'}</span>
+					<span class="${gameState.bigBullCooperation ? 'met' : ''}">🎓 联培${gameState.bigBullCooperation ? ' ✓' : ' ✗'}</span>
+					<span class="${gameState.ailabInternship ? 'met' : ''}">🏢 实习${gameState.ailabInternship ? ' ✓' : ' ✗'}</span>
 				</div>
 				${achievements.length > 0 ? `
 				<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed rgba(0,0,0,0.1);">
 					${achievements.map(a => `
-						<span style="padding:6px 12px;background:white;border-radius:20px;font-size:0.8rem;color:#374151;border:1px solid #e5e7eb;cursor:pointer;transition:all 0.2s ease;"
-							  onclick="showSingleAchievementRequirement('${a}')"
-							  onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 2px 8px rgba(0,0,0,0.1)'"
-							  onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='none'">
-							${a}
-						</span>
+						<button type="button" class="ending-achievement" onclick="showSingleAchievementRequirement('${a}')">${a}</button>
 					`).join('')}
 				</div>` : ''}
 			</div>`;
@@ -584,43 +566,13 @@
 
 			// ★★★ 生涯回顾、重开和回溯按钮（同一行）★★★
 			html += `
-			<div data-modal-footer style="display:flex;justify-content:center;gap:12px;margin-top:8px;flex-wrap:wrap;">
-				<button onclick="showCareerSummary()"
-						style="display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 24px;
-							   background:linear-gradient(135deg,#667eea,#764ba2);
-							   color:white;border:none;border-radius:25px;font-size:1rem;font-weight:600;
-							   cursor:pointer;box-shadow:0 4px 15px rgba(102,126,234,0.35);
-							   transition:all 0.3s ease;font-family:inherit;"
-						onmouseover="this.style.transform='translateY(-3px)';this.style.boxShadow='0 6px 20px rgba(102,126,234,0.45)'"
-						onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 4px 15px rgba(102,126,234,0.35)'">
-					<i class="fas fa-book-open"></i>
-					生涯回顾
-				</button>
-				<button onclick="restartGame()"
-						style="display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 24px;
-							   background:linear-gradient(135deg,#8b5cf6,#a78bfa);
-							   color:white;border:none;border-radius:25px;font-size:1rem;font-weight:600;
-							   cursor:pointer;box-shadow:0 4px 15px rgba(139,92,246,0.35);
-							   transition:all 0.3s ease;font-family:inherit;"
-						onmouseover="this.style.transform='translateY(-3px)';this.style.boxShadow='0 6px 20px rgba(139,92,246,0.45)'"
-						onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 4px 15px rgba(139,92,246,0.35)'">
-					<i class="fas fa-redo"></i>
-					我要重开
-				</button>
-				<button onclick="closeModal();openAutoSaveModal()"
-						style="display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 24px;
-							   background:linear-gradient(135deg,#f59e0b,#fbbf24);
-							   color:white;border:none;border-radius:25px;font-size:1rem;font-weight:600;
-							   cursor:pointer;box-shadow:0 4px 15px rgba(245,158,11,0.35);
-							   transition:all 0.3s ease;font-family:inherit;"
-						onmouseover="this.style.transform='translateY(-3px)';this.style.boxShadow='0 6px 20px rgba(245,158,11,0.45)'"
-						onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 4px 15px rgba(245,158,11,0.35)'">
-					<i class="fas fa-history"></i>
-					我要回溯
-				</button>
+			<div data-modal-footer class="ending-actions">
+				<button class="btn btn-primary" onclick="showCareerSummary()"><svg class="control-icon" aria-hidden="true"><use href="#icon-book-open"/></svg>生涯回顾</button>
+				<button class="btn btn-secondary" onclick="restartGame()"><svg class="control-icon" aria-hidden="true"><use href="#icon-redo"/></svg>我要重开</button>
+				<button class="btn btn-warning" onclick="openAutoSaveModal()"><svg class="control-icon" aria-hidden="true"><use href="#icon-history"/></svg>我要回溯</button>
 			</div>`;
 
-			showModal('', html, []);
+			showModal('', html, [], { label: title });
 		}
         
 		function showSingleAchievementRequirement(name) {
@@ -628,32 +580,23 @@
 			if (!req) return;
 			
 			// ✅ 修复：正确判断成就是否达成
-			const currentAchievements = currentEndingData 
-				? collectAchievements(currentEndingData.endingType) 
-				: [];
-			const achieved = currentAchievements.includes(name);
+			const currentAchievements = getVisibleAchievements();
+			const achieved = currentAchievements.has(name);
             
             showModal('🏆 成就要求', `
                 <div style="text-align:center;margin-bottom:15px;">
                     <div style="font-size:2rem;margin-bottom:10px;">${name.split(' ')[0]}</div>
-                    <div style="font-size:1.1rem;font-weight:600;">${name}</div>
-                    ${achieved ? '<div style="color:var(--success-color);margin-top:5px;">✓ 已达成</div>' : ''}
+                    <div style="font-size:1.1rem;font-weight:600;">${name.slice(name.indexOf(' ') + 1)}</div>
+                    ${achieved ? '<div class="requirement-earned">✓ 已达成</div>' : '<div class="requirement-locked">尚未达成</div>'}
                 </div>
-                <div style="background:var(--light-bg);border-radius:10px;padding:15px;">
+                <div class="requirement-copy">
                     <div style="font-size:0.8rem;color:var(--text-secondary);margin-bottom:5px;">达成条件：</div>
                     <div style="font-size:0.9rem;">${req}</div>
                 </div>
             `, [{ 
                 text: currentEndingData ? '返回结局' : '关闭', 
                 class: 'btn-primary', 
-                action: () => {
-                    closeModal();
-                    if (currentEndingData) {
-                        setTimeout(() => {
-                            showEndingModal(currentEndingData.title, currentEndingData.desc, currentEndingData.emoji, currentEndingData.endingType);
-                        }, 100);
-                    }
-                }
+                action: returnToEnding
             }]);
         }
 
@@ -667,14 +610,7 @@
                     [{ 
                         text: currentEndingData ? '返回结局' : '关闭', 
                         class: 'btn-primary', 
-                        action: () => {
-                            closeModal();
-                            if (currentEndingData) {
-                                setTimeout(() => {
-                                    showEndingModal(currentEndingData.title, currentEndingData.desc, currentEndingData.emoji, currentEndingData.endingType);
-                                }, 100);
-                            }
-                        }
+                        action: returnToEnding
                     }]);
                 return;
             }
@@ -698,9 +634,9 @@
                 <div style="margin-bottom:15px;">
                     <div style="font-weight:600;font-size:0.85rem;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
                         <span>📜 结局统计</span>
-                        <span style="font-size:0.7rem;color:var(--text-secondary);cursor:pointer;" onclick="showEndingRequirements()">
+                        <button type="button" class="btn btn-info requirement-link" onclick="showEndingRequirements()">
                             <i class="fas fa-question-circle"></i> 查看要求
-                        </span>
+                        </button>
                     </div>
                     <div style="display:flex;flex-direction:column;gap:6px;max-height:180px;overflow-y:auto;">
             `;
@@ -713,21 +649,21 @@
                 // ★★★ 修改：低于1%时显示人数 ★★★
                 let displayText;
                 if (parseFloat(percent) < 1 && count > 0) {
-                    displayText = `<span style="color:var(--warning-color);font-weight:600;">${count}人 <span style="color:var(--text-secondary);font-weight:400;">(&lt;1%)</span></span>`;
+                    displayText = `<span style="color:var(--warning-color);font-weight:600;">${count}局 <span style="color:var(--text-secondary);font-weight:400;">(&lt;1%)</span></span>`;
                 } else {
                     displayText = `<span style="color:var(--primary-color);font-weight:600;">${count} <span style="color:var(--text-secondary);font-weight:400;">(${percent}%)</span></span>`;
                 }
 
                 html += `
-                    <div style="padding:6px 8px;background:var(--light-bg);border-radius:6px;cursor:pointer;" onclick="showSingleEndingRequirement('${type}')">
-                        <div style="display:flex;justify-content:space-between;font-size:0.8rem;margin-bottom:3px;">
+                    <button type="button" class="ending-record" onclick="showSingleEndingRequirement('${type}')">
+                        <span>
                             <span>${name}</span>
                             ${displayText}
-                        </div>
-                        <div style="height:4px;background:var(--border-color);border-radius:2px;overflow:hidden;">
-                            <div style="width:${barWidth}%;height:100%;background:var(--primary-color);border-radius:2px;"></div>
-                        </div>
-                    </div>
+                        </span>
+                        <span class="ending-record-meter">
+                            <span style="width:${barWidth}%"></span>
+                        </span>
+                    </button>
                 `;
             }
             
@@ -740,11 +676,10 @@
             
             for (const ach of ALL_ACHIEVEMENTS) {
                 const count = modeStats.achievements[ach] || 0;
-                const opacity = count > 0 ? '1' : '0.5';
                 html += `
-                    <div style="padding:4px 8px;background:var(--light-bg);border-radius:6px;font-size:0.7rem;opacity:${opacity};cursor:pointer;" onclick="showSingleAchievementRequirement('${ach}')">
+                    <button type="button" class="locked-achievement-tag" onclick="showSingleAchievementRequirement('${ach}')">
                         ${ach} <strong style="color:var(--success-color);">${count}</strong>
-                    </div>
+                    </button>
                 `;
             }
             
@@ -753,14 +688,7 @@
             showModal('📊 全球统计', html, [{ 
                 text: currentEndingData ? '返回结局' : '关闭', 
                 class: 'btn-primary', 
-                action: () => {
-                    closeModal();
-                    if (currentEndingData) {
-                        setTimeout(() => {
-                            showEndingModal(currentEndingData.title, currentEndingData.desc, currentEndingData.emoji, currentEndingData.endingType);
-                        }, 100);
-                    }
-                }
+                action: returnToEnding
             }]);
         }
 
@@ -770,7 +698,7 @@
             for (const [type, name] of Object.entries(ENDING_NAMES)) {
                 const req = ENDING_REQUIREMENTS[type] || '未知';
                 html += `
-                    <div style="padding:10px;background:var(--light-bg);border-radius:8px;margin-bottom:8px;">
+                    <div class="requirement-row">
                         <div style="font-weight:600;font-size:0.85rem;margin-bottom:4px;">${name}</div>
                         <div style="font-size:0.75rem;color:var(--text-secondary);">${req}</div>
                     </div>
@@ -781,40 +709,29 @@
             showModal('📜 结局达成要求', html, [{ 
                 text: currentEndingData ? '返回结局' : '关闭', 
                 class: 'btn-primary', 
-                action: () => {
-                    closeModal();
-                    if (currentEndingData) {
-                        setTimeout(() => {
-                            showEndingModal(currentEndingData.title, currentEndingData.desc, currentEndingData.emoji, currentEndingData.endingType);
-                        }, 100);
-                    }
-                }
+                action: returnToEnding
             }]);
         }
 
         function showSingleEndingRequirement(type) {
             const name = ENDING_NAMES[type];
+            const { normal, reversed } = getPlayerAchievements().endings;
+            const achieved = currentEndingData ? currentEndingData.endingType === type : normal.has(type) || reversed.has(type);
             const req = ENDING_REQUIREMENTS[type] || '未知';
             
             showModal('📜 结局要求', `
                 <div style="text-align:center;margin-bottom:15px;">
                     <div style="font-size:1.1rem;font-weight:600;">${name}</div>
+                    ${achieved ? '<div class="requirement-earned">✓ 已达成</div>' : '<div class="requirement-locked">尚未达成</div>'}
                 </div>
-                <div style="background:var(--light-bg);border-radius:10px;padding:15px;">
+                <div class="requirement-copy">
                     <div style="font-size:0.8rem;color:var(--text-secondary);margin-bottom:5px;">达成条件：</div>
                     <div style="font-size:0.9rem;">${req}</div>
                 </div>
             `, [{ 
                 text: currentEndingData ? '返回结局' : '关闭', 
                 class: 'btn-primary', 
-                action: () => {
-                    closeModal();
-                    if (currentEndingData) {
-                        setTimeout(() => {
-                            showEndingModal(currentEndingData.title, currentEndingData.desc, currentEndingData.emoji, currentEndingData.endingType);
-                        }, 100);
-                    }
-                }
+                action: returnToEnding
             }]);
         }
 		
@@ -822,14 +739,12 @@
 			let html = '<div style="max-height:60vh;overflow-y:auto;">';
 			
 			// ✅ 修复：使用当前结局数据判断成就
-			const currentAchievements = currentEndingData 
-				? collectAchievements(currentEndingData.endingType) 
-				: [];
+			const currentAchievements = getVisibleAchievements();
 			
 			for (const [name, req] of Object.entries(ACHIEVEMENT_REQUIREMENTS)) {
-				const achieved = currentAchievements.includes(name);
+				const achieved = currentAchievements.has(name);
 				html += `
-					<div style="padding:10px;background:var(--light-bg);border-radius:8px;margin-bottom:8px;${achieved ? 'border-left:3px solid var(--success-color);' : ''}">
+					<div class="requirement-row ${achieved ? 'earned' : ''}">
 						<div style="font-weight:600;font-size:0.85rem;margin-bottom:4px;">
 							${name} ${achieved ? '<span style="color:var(--success-color);">✓</span>' : ''}
 						</div>
@@ -842,15 +757,7 @@
 			showModal('🏆 成就达成要求', html, [{ 
 				text: currentEndingData ? '返回结局' : '关闭', 
 				class: 'btn-primary', 
-				action: () => {
-					closeModal();
-					if (currentEndingData) {
-						setTimeout(() => {
-							showEndingModal(currentEndingData.title, currentEndingData.desc, 
-										   currentEndingData.emoji, currentEndingData.endingType);
-						}, 100);
-					}
-				}
+				action: returnToEnding
 			}]);
 		}
         // ==================== 重开确认 ====================
@@ -878,28 +785,13 @@
             
             document.getElementById('mobile-quick-bar').classList.remove('game-active');
             
-            selectedCharacter = null;
-            document.querySelectorAll('.character-card').forEach(c => c.classList.remove('selected'));
-            
-            document.getElementById('start-btn').disabled = true;
-            document.getElementById('game-screen').style.display = 'none';
-            document.getElementById('start-screen').classList.remove('hidden');
-
-            const wasReversed = gameState.isReversed;
-            if (wasReversed) {
-                document.getElementById('normal-mode-btn').classList.remove('active');
-                document.getElementById('reversed-mode-btn').classList.add('active', 'reversed-active');
-            } else {
-                document.body.classList.remove('reversed-theme');
-                isReversedMode = false;
-                document.getElementById('normal-mode-btn').classList.add('active');
-                document.getElementById('reversed-mode-btn').classList.remove('active', 'reversed-active');
-            }
-
-            renderCharacterGrid();
-            // 游戏结束返回时不刷新留言板/全球统计，等用户刷新页面时再更新（节省数据库流量）
-            // loadGlobalStatsDisplay();
-            // updateAllStatsDisplay();
+			document.getElementById('game-screen').style.display = 'none';
+			document.getElementById('start-screen').classList.remove('hidden');
+			document.body.classList.remove('reversed-theme');
+			switchMode(!!gameState.isReversed);
+			// 同步本局解锁状态，继续复用上次的全球数据。
+			if (statsLoaded) renderHomeRecords();
+			window.scrollTo({ top: 0, behavior: 'instant' });
 
             // 启动开始页面数学符号粒子效果（清除季节效果）
             if (typeof SeasonEffects !== 'undefined') {

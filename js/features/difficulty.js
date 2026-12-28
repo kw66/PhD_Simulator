@@ -66,7 +66,7 @@
 				id: 'high_phd_bar',
 				name: '卷王标准',
 				icon: '📊',
-				desc: '转博分数要求+50%',
+				desc: '研二、研三转博分数线每层+50%，向上取整',
 				effect: { phdRequirementPercent: 50 },
 				maxCount: 3,
 				pointCosts: [1, 2, 3],
@@ -76,7 +76,7 @@
 				id: 'graduation_hell',
 				name: '毕业地狱',
 				icon: '🎓',
-				desc: '毕业分数要求+50%',
+				desc: '硕士、博士毕业分数线每层+50%，向上取整',
 				effect: { graduationRequirementPercent: 50 },
 				maxCount: 3,
 				pointCosts: [1, 2, 3],
@@ -405,6 +405,7 @@
 					const skulls = curseItem.querySelectorAll('.skull-icon');
 					skulls.forEach((skull, idx) => {
 						skull.classList.toggle('active', idx < count);
+						skull.setAttribute('aria-pressed', String(idx < count));
 					});
 
 					const pointsEl = curseItem.querySelector('.curse-points');
@@ -432,6 +433,7 @@
 					const stars = blessingItem.querySelectorAll('.star-icon');
 					stars.forEach((star, idx) => {
 						star.classList.toggle('active', idx < count);
+						star.setAttribute('aria-pressed', String(idx < count));
 					});
 
 					const pointsEl = blessingItem.querySelector('.blessing-points');
@@ -459,11 +461,11 @@
 					const isActive = i <= count;
 					const pointCost = curse.pointCosts[i - 1];
 					skullsHtml += `
-						<div class="skull-icon ${isActive ? 'active' : ''}"
+						<button type="button" aria-label="${curse.name} 第${i}级" aria-pressed="${isActive}" class="skull-icon ${isActive ? 'active' : ''}"
 							 onclick="toggleCurse('${curse.id}', ${i})"
 							 title="+${pointCost}分">
 							💀
-						</div>
+						</button>
 					`;
 				}
 
@@ -496,11 +498,11 @@
 					const isActive = i <= count;
 					const pointCost = blessing.pointCosts[i - 1];
 					starsHtml += `
-						<div class="star-icon ${isActive ? 'active' : ''}"
+						<button type="button" aria-label="${blessing.name} 第${i}级" aria-pressed="${isActive}" class="star-icon ${isActive ? 'active' : ''}"
 							 onclick="toggleBlessing('${blessing.id}', ${i})"
 							 title="${pointCost}分">
 							⭐
-						</div>
+						</button>
 					`;
 				}
 
@@ -530,10 +532,10 @@
 
 					<!-- 分页标签 -->
 					<div class="difficulty-tabs">
-						<button class="difficulty-tab ${currentDifficultyPage === 'curses' ? 'active' : ''}" onclick="switchDifficultyPage('curses')">
+						<button aria-pressed="${currentDifficultyPage === 'curses'}" class="difficulty-tab ${currentDifficultyPage === 'curses' ? 'active' : ''}" onclick="switchDifficultyPage('curses')">
 							💀 诅咒
 						</button>
-						<button class="difficulty-tab ${currentDifficultyPage === 'blessings' ? 'active' : ''}" onclick="switchDifficultyPage('blessings')">
+						<button aria-pressed="${currentDifficultyPage === 'blessings'}" class="difficulty-tab ${currentDifficultyPage === 'blessings' ? 'active' : ''}" onclick="switchDifficultyPage('blessings')">
 							⭐ 祝福
 						</button>
 					</div>
@@ -576,6 +578,7 @@
 		// ★★★ 新增：切换难度页面 ★★★
 		function switchDifficultyPage(page) {
 			currentDifficultyPage = page;
+			document.getElementById('modal-content').scrollTop = 0;
 			renderDifficultyModal();
 		}
 
@@ -609,7 +612,7 @@
 					});
 					renderDifficultyModal();
 				}},
-				{ text: '确认', class: 'btn-danger', action: () => {
+				{ text: '确认', class: 'btn-primary', action: () => {
 					saveDifficultySettings();
 					updateDifficultyButton();
 					closeModal();
@@ -623,9 +626,7 @@
 				}}
 			]);
 
-			setTimeout(() => {
-				renderDifficultyModal();
-			}, 50);
+			renderDifficultyModal();
 		}
 
 		// 更新难度按钮显示
@@ -638,7 +639,7 @@
 				const bgColor = points > 0 ? '#ef4444' : (points < 0 ? '#10b981' : 'transparent');
 				const textColor = points !== 0 ? '#ffffff' : 'inherit';
 				const badgeStyle = points !== 0 ? `background:${bgColor};color:${textColor};padding:2px 6px;border-radius:8px;font-weight:600;` : '';
-				btn.innerHTML = `难度调整 <span style="${badgeStyle}">${displayPoints}</span>`;
+				btn.innerHTML = `<svg class="control-icon" aria-hidden="true"><use href="#icon-settings"/></svg> 难度调整 <span style="${badgeStyle}">${displayPoints}</span>`;
 			}
 		}
 
@@ -1043,16 +1044,28 @@
 			}
 		}
 
-		// 获取修正后的转博要求
-		function getAdjustedPhdRequirement(baseReq) {
-			const percent = gameState.phdRequirementPercent || 0;
-			return Math.ceil(baseReq * (1 + percent / 100));
+		// 旧存档只记了诅咒层数。还原本局的百分比，不读取首页设置，也不重放开局效果。
+		function getRequirementPercents(state = gameState) {
+			const curses = state.activeCurses || {};
+			return {
+				phdRequirementPercent: state.phdRequirementPercent ||
+					(curses.high_phd_bar || 0) * CURSES.high_phd_bar.effect.phdRequirementPercent,
+				graduationRequirementPercent: state.graduationRequirementPercent ||
+					(curses.graduation_hell || 0) * CURSES.graduation_hell.effect.graduationRequirementPercent
+			};
 		}
 
-		// 获取修正后的毕业要求
+		// 层数相加后对导师基础线一次性向上取整。更老的固定加分档仍可读取，不重复叠加。
+		function getAdjustedPhdRequirement(baseReq) {
+			const { phdRequirementPercent } = getRequirementPercents();
+			if (!phdRequirementPercent) return baseReq + (gameState.phdRequirementBonus || 0);
+			return Math.ceil(baseReq * (1 + phdRequirementPercent / 100));
+		}
+
 		function getAdjustedGraduationRequirement(baseReq) {
-			const percent = gameState.graduationRequirementPercent || 0;
-			return Math.ceil(baseReq * (1 + percent / 100));
+			const { graduationRequirementPercent } = getRequirementPercents();
+			if (!graduationRequirementPercent) return baseReq + (gameState.graduationRequirementBonus || 0);
+			return Math.ceil(baseReq * (1 + graduationRequirementPercent / 100));
 		}
 
 		// 重置难度设置（新游戏时）

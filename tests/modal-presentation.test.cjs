@@ -86,3 +86,55 @@ test('ending actions stay outside scrolling content without changing callbacks',
  assert.ok(await page.locator('#modal-buttons button').filter({hasText:'我要回溯'}).isVisible());
  await page.close();
 });
+
+test('mobile collapse stays out of next month and shortcuts open collapsed panels',async()=>{
+ const page=await openPage(390);
+ assert.ok(await page.evaluate(()=>{
+  const next=document.querySelector('#btn-next').getBoundingClientRect();
+  const toggle=document.querySelector('#collapse-all-btn').getBoundingClientRect();
+  const buttons=[...document.querySelectorAll('.utility-btn')];
+  return toggle.bottom<=next.top&&buttons.every(el=>el.offsetTop===buttons[0].offsetTop);
+ }));
+ await page.locator('#collapse-all-btn').click();
+ await page.evaluate(()=>updateAllUI());
+ assert.equal(await page.locator('#relationship-panel-content.collapsed').count(),1);
+ assert.equal(await page.locator('#action-panel-content.collapsed').count(),0);
+ await page.locator('#mobile-quick-bar [onclick*="workstation"]').click();
+ assert.equal(await page.locator('#workstation-panel-content.collapsed').count(),0);
+ await page.close();
+});
+
+test('narrow shop and talent tabs preserve their state and keep controls readable',async()=>{
+ const page=await openPage(320);
+ await page.evaluate(()=>{gameState.gold=0;openShop(1);});
+ const modal=page.locator('#modal-content');
+ const coffee=modal.locator('.shop-product').first();
+ const preorder=coffee.locator('.preorder');
+ assert.ok(await coffee.locator('.btn-primary').isDisabled());
+ for(const on of [true,false]){
+  await preorder.click();
+  assert.equal(await preorder.getAttribute('aria-pressed'),String(on));
+  assert.equal(await page.evaluate(()=>gameState.subscriptions.coffee),on);
+  assert.equal(await page.evaluate(()=>gameState.gold),0);
+ }
+ for(const section of ['shop','talent']){
+  if(section==='talent')await page.evaluate(()=>showTalentTree('character'));
+  const tabs=modal.locator('.view-tabs button');
+  assert.equal(await tabs.count(),4);
+  for(const n of [1,2,3,0]){
+   await tabs.nth(n).click();
+   assert.equal(await tabs.nth(n).getAttribute('aria-pressed'),'true');
+   assert.equal(await modal.locator('.view-tabs [aria-pressed=true]').count(),1);
+   assert.ok(await modal.evaluate(el=>el.scrollWidth<=el.clientWidth+1),section+' tab '+n);
+  }
+ }
+ await page.evaluate(()=>showAllConferencesInfo());
+ const table=modal.locator('.conference-scroll');
+ assert.ok(await table.evaluate(el=>{
+  const code=el.querySelector('.conference-code'),left=el.getBoundingClientRect().left;
+  el.scrollLeft=el.scrollWidth;
+  return el.scrollLeft>0&&code.getBoundingClientRect().left>=left-1&&
+   el.clientHeight>=el.scrollHeight-1&&el.querySelectorAll('tbody tr').length===36;
+ }));
+ await page.close();
+});
