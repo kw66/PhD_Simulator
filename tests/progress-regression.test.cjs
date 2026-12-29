@@ -12,7 +12,7 @@ async function start(t) {
     page.on('pageerror', e => errors.push(e.message));
     await page.route('**/*', r => r.request().url().startsWith(url) ? r.continue() : r.abort());
     await page.goto(url);
-    await page.locator('[onclick*="selectCharacterFromRune(\'normal\', false)"]').click();
+    await page.locator('.normal-rune[data-char=normal]').click();
     await page.locator('#start-btn').click();
     await page.locator('.advisor-option').first().click();
     await page.evaluate(() => {

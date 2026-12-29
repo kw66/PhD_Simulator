@@ -679,7 +679,7 @@ body {
     stroke-linejoin: round;
     stroke-width: 1.7;
 }
-.reversed-card .rating-stars { color: #ff8882; }
+.reversed-card .rating-stars { color: #ffe19b; }
 .gold-card .rating-stars { color: #9b6806; }
 
 .difficulty-label {
@@ -4153,166 +4153,40 @@ body.season-winter .time-display-panel {
     color: #1e3a5f !important;
 }
 
-/* ===== 逆位角色卡牌 - 优化：红黑渐变，暗焰质感 ===== */
-.preview-card.reversed-card:not(.gold-card) {
-    background: linear-gradient(145deg,
-        #1a0808 0%,
-        #2a1010 20%,
-        #3a1515 40%,
-        #2d1010 60%,
-        #1f0a0a 80%,
-        #150505 100%) !important;
-    border: 3px solid #dc2626 !important;
-    box-shadow:
-        0 0 25px rgba(220, 38, 38, 0.5),
-        0 0 50px rgba(239, 68, 68, 0.25),
-        0 10px 30px rgba(0, 0, 0, 0.5),
-        inset 0 2px 8px rgba(220, 38, 38, 0.15),
-        inset 0 -3px 8px rgba(0, 0, 0, 0.3) !important;
-    animation: redCardGlow 3s ease-in-out infinite;
+/* 选角的逆位牌延续星盘夜空，游戏内的逆位主题单独处理。 */
+.preview-card.reversed-card {
+    color: #f4f7ff;
+    background: radial-gradient(ellipse at 92% 5%, #7869b34a, transparent 48%),
+                linear-gradient(150deg, #334978, #212e54 72%, #202948);
 }
-
-@keyframes redCardGlow {
-    0%, 100% {
-        box-shadow:
-            0 0 25px rgba(220, 38, 38, 0.5),
-            0 0 50px rgba(239, 68, 68, 0.25),
-            0 10px 30px rgba(0, 0, 0, 0.5),
-            inset 0 2px 8px rgba(220, 38, 38, 0.15);
-    }
-    50% {
-        box-shadow:
-            0 0 35px rgba(220, 38, 38, 0.7),
-            0 0 70px rgba(239, 68, 68, 0.35),
-            0 10px 30px rgba(0, 0, 0, 0.5),
-            inset 0 2px 8px rgba(220, 38, 38, 0.25);
-    }
-}
-
-.preview-card.reversed-card:not(.gold-card)::before {
+.preview-card.reversed-card::before {
     content: '';
     position: absolute;
-    top: 8px;
-    left: 8px;
-    right: 8px;
-    bottom: 8px;
-    border: 2px solid rgba(220, 38, 38, 0.35);
-    border-radius: 10px;
     pointer-events: none;
 }
-
-.preview-card.reversed-card:not(.gold-card)::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: -50%;
-    width: 50%;
-    height: 100%;
-    background: linear-gradient(90deg, transparent, rgba(220, 38, 38, 0.2), transparent);
-    animation: redCardGlint 4s ease-in-out infinite;
-    pointer-events: none;
+.preview-card.reversed-card .preview-name,
+.preview-card.reversed-card .meta-records :is(th,td:first-child) { color: #fff; }
+.preview-card.reversed-card .preview-desc,
+.preview-card.reversed-card .meta-records td,
+.preview-card.reversed-card .difficulty-label { color: #d6e3ff; }
+.preview-card.reversed-card .preview-bonus {
+    background: #b1c9ff1c;
+    color: #fbfcff;
 }
-
-@keyframes redCardGlint {
-    0%, 100% { left: -50%; opacity: 0; }
-    50% { left: 100%; opacity: 1; }
+.preview-card.reversed-card .mode-tag.reversed {
+    background: #ede6ff;
+    color: #453679;
+    font-weight: 700;
 }
-
-/* 逆位卡牌文字 - 白色带红色阴影 */
-.preview-card.reversed-card:not(.gold-card) .preview-name {
-    color: #ffffff !important;
-    text-shadow: 0 2px 6px rgba(220, 38, 38, 0.5), 0 0 10px rgba(0, 0, 0, 0.5);
+.preview-card.reversed-card .preview-awaken {
+    background: linear-gradient(120deg, #a8b5fd12, #9177d21a);
 }
-
-.preview-card.reversed-card:not(.gold-card) .preview-desc {
-    color: #fecaca !important;
-}
-
-.preview-card.reversed-card:not(.gold-card) .preview-bonus {
-    background: rgba(220, 38, 38, 0.2) !important;
-    color: #fca5a5 !important;
-    border: 1px solid rgba(220, 38, 38, 0.4);
-}
-
-.preview-card.reversed-card:not(.gold-card) .mode-tag.reversed {
-    background: linear-gradient(135deg, #dc2626, #991b1b) !important;
-    color: #ffffff !important;
-    font-weight: 600;
-    box-shadow: 0 2px 6px rgba(220, 38, 38, 0.4);
-}
-
-/* 3. 逆位觉醒区域特效 - 暗焰涌动 */
-.preview-card.reversed-card:not(.gold-card) .preview-awaken {
-    background: linear-gradient(135deg, rgba(220, 38, 38, 0.15), rgba(127, 29, 29, 0.12)) !important;
-    border: 1px dashed #dc2626 !important;
-    position: relative;
-    overflow: hidden;
-}
-
-.preview-card.reversed-card:not(.gold-card) .preview-awaken::before {
-    content: '';
-    position: absolute;
-    bottom: -30%;
-    left: 0;
-    right: 0;
-    height: 80%;
-    background: linear-gradient(to top, rgba(220, 38, 38, 0.2) 0%, transparent 100%);
-    animation: awakenFlameRed 3s ease-in-out infinite;
-    pointer-events: none;
-}
-
-@keyframes awakenFlameRed {
-    0%, 100% { opacity: 0.4; transform: scaleY(0.9); }
-    50% { opacity: 0.8; transform: scaleY(1.1); }
-}
-
-.preview-card.reversed-card:not(.gold-card) .awaken-title {
-    color: #fca5a5 !important;
-}
-
-.preview-card.reversed-card:not(.gold-card) .awaken-desc {
-    color: #fecaca !important;
-}
-
-/* 逆位卡牌难度星星 */
-.preview-card.reversed-card:not(.gold-card) .difficulty-container {
-    background: rgba(127, 29, 29, 0.35) !important;
-}
-
-.preview-card.reversed-card:not(.gold-card) .difficulty-label {
-    color: #fecaca !important;
-}
-
-.preview-card.reversed-card:not(.gold-card) .difficulty-badge {
-    background: rgba(220, 38, 38, 0.25) !important;
-    color: #fca5a5 !important;
-}
-
-/* 逆位卡牌记录表格样式 - 深红背景 */
-.preview-card.reversed-card:not(.gold-card) .meta-records {
-    background: rgba(127, 29, 29, 0.4) !important;
-}
-
-.preview-card.reversed-card:not(.gold-card) .meta-records th {
-    color: #ffffff !important;
-    font-weight: 700 !important;
-}
-
-.preview-card.reversed-card:not(.gold-card) .meta-records td {
-    color: #fecaca !important;
-}
-
-/* 逆位卡牌记录表格行标题颜色 */
-.preview-card.reversed-card:not(.gold-card) .meta-records tbody tr td:first-child {
-    color: #ffffff !important;
-    font-weight: 600 !important;
-}
-
-.preview-card.reversed-card:not(.gold-card) .difficulty-rate {
-    font-size: 0.6rem;
-    margin-top: 2px;
-    color: #fca5a5 !important;
-}
+.preview-card.reversed-card .awaken-title,
+.preview-card.reversed-card .difficulty-rate,
+.preview-card.reversed-card .difficulty-badge { color: #ffe19b; }
+.preview-card.reversed-card .awaken-desc { color: #eef2ff; }
+.preview-card.reversed-card .difficulty-container { background: #121e3d80; }
+.preview-card.reversed-card .difficulty-badge { background: #f5c9711c; }
 
 /* ★ 所有角色卡牌记录表格表头加粗 */
 .preview-card .meta-records th {
@@ -4543,9 +4417,7 @@ body.season-winter .time-display-panel {
 }
 
 /* 逆位卡角落颜色 */
-.preview-card.reversed-card:not(.gold-card) .corner-decoration {
-    color: rgba(220, 38, 38, 0.6);
-}
+.preview-card.reversed-card .corner-decoration { color: #f5d58a; }
 
 /* 金色卡角落颜色 */
 .preview-card.gold-card .corner-decoration {
@@ -5654,52 +5526,19 @@ body.season-winter .time-display-panel {
     backface-visibility: hidden;
 }
 
-/* ===== 逆位卡牌背面 - 暗红主题 ===== */
+/* 逆位牌背 */
 .card-back.reversed-back {
-    background: linear-gradient(145deg,
-        #1a0808 0%,
-        #2a1010 25%,
-        #1a0808 50%,
-        #150505 75%,
-        #1a0808 100%);
-    border-color: #8b0000;
-    box-shadow:
-        0 0 30px rgba(139, 0, 0, 0.4),
-        0 0 60px rgba(220, 38, 38, 0.2),
-        inset 0 0 50px rgba(139, 0, 0, 0.15);
+    background: radial-gradient(ellipse at center, #3f4f81, #1e274a 77%);
+    border-color: #9ca9e4;
+    box-shadow: 0 0 14px #5266af50, inset 0 0 35px #11194452;
 }
-
-.card-back.reversed-back::before {
-    color: rgba(255, 100, 100, 0.15);
-    text-shadow: 0 0 30px rgba(220, 38, 38, 0.5);
-}
-
-.card-back.reversed-back::after {
-    border-color: rgba(220, 38, 38, 0.3);
-}
-
-.card-back.reversed-back .card-back-corner {
-    border-color: rgba(255, 100, 100, 0.4);
-}
-
-.card-back.reversed-back .card-back-symbol {
-    color: rgba(255, 100, 100, 0.6);
-    text-shadow:
-        0 0 20px rgba(220, 38, 38, 0.8),
-        0 0 40px rgba(139, 0, 0, 0.5);
-}
-
-.card-back.reversed-back .card-back-text {
-    color: rgba(255, 100, 100, 0.5);
-}
-
-.card-back.reversed-back .card-back-shine {
-    background: linear-gradient(90deg, transparent, rgba(255, 100, 100, 0.15), transparent);
-}
-
-.card-back.reversed-back .card-back-star {
-    background: rgba(255, 150, 150, 0.6);
-}
+.card-back.reversed-back::before { color: #e8c88430; text-shadow: 0 0 22px #7c8ee668; }
+.card-back.reversed-back::after { border-color: #adbbe980; }
+.card-back.reversed-back .card-back-corner { border-color: #fae09a; }
+.card-back.reversed-back .card-back-symbol { color: #ffe9ad; text-shadow: 0 0 22px #9eb5ff; }
+.card-back.reversed-back .card-back-text { color: #efe0b6; }
+.card-back.reversed-back .card-back-shine { background: linear-gradient(90deg, transparent, #d7defd38, transparent); }
+.card-back.reversed-back .card-back-star { background: #ffecbc; }
 
 /* ===== 正位卡牌背面 - 蓝色主题 ===== */
 .card-back.normal-back {
@@ -5835,10 +5674,10 @@ body.season-winter .time-display-panel {
     box-shadow: 0 0 6px #60a5fa, 0 0 12px rgba(59, 130, 246, 0.5);
 }
 
-/* 逆位粒子 - 红色系 */
+/* 逆位粒子 */
 .card-particle.reversed-particle {
-    background: radial-gradient(circle, #f87171, #dc2626);
-    box-shadow: 0 0 6px #f87171, 0 0 12px rgba(220, 38, 38, 0.5);
+    background: radial-gradient(circle, #eee9ff, #bbaaff);
+    box-shadow: 0 0 6px #bdc5ff, 0 0 12px #8782ec80;
 }
 
 /* 金色粒子 */
@@ -5860,9 +5699,7 @@ body.season-winter .time-display-panel {
     color: #60a5fa;
 }
 
-.card-particle.star-particle.reversed-particle {
-    color: #f87171;
-}
+.card-particle.star-particle.reversed-particle { color: #f6e0a2; }
 
 .card-particle.star-particle.gold-particle {
     color: #fcd34d;

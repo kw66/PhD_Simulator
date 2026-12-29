@@ -29,7 +29,7 @@ test('one load entry opens both categories, including empty lists at 320px',asyn
 
 test('manual, latest and history slots still load correctly through the unified browser',async()=>{
  const page=await openPage();
- await page.locator('[onclick*="selectCharacterFromRune(\'normal\', false)"]').click();
+ await page.locator('.normal-rune[data-char=normal]').click();
  await page.locator('#start-btn').click();await page.locator('.advisor-option').first().waitFor();await page.locator('.advisor-option').first().click();
  await page.evaluate(()=>{
   const base=createSaveData();
@@ -60,7 +60,7 @@ test('manual, latest and history slots still load correctly through the unified 
 
 test('manual and automatic saves keep the same school, upgrade and monthly event fields',async()=>{
  const page=await openPage();
- await page.locator('[onclick*="selectCharacterFromRune(\'normal\', false)"]').click();
+ await page.locator('.normal-rune[data-char=normal]').click();
  await page.locator('#start-btn').click();
  await page.locator('.advisor-option').first().click();
  const saved=await page.evaluate(()=>{

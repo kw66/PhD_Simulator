@@ -100,6 +100,7 @@
 
 		// ==================== 真实结局解锁系统 ====================
 		const PHD_UNLOCK_KEY = 'graduateSimulator_phdUnlocks';
+		const PENDING_STAR_REVEAL_KEY = 'graduateSimulator_pendingStarReveal';
 
 		// 获取各角色博士通关记录
 		function getCharacterPhdUnlocks() {
@@ -126,6 +127,7 @@
 				return;
 			}
 
+			const wasComplete = isTrueNormalUnlocked();
 			const unlocks = getCharacterPhdUnlocks();
 			const mode = isReversed ? 'reversed' : 'normal';
 			unlocks[mode][characterId] = true;
@@ -137,6 +139,14 @@
 			if (progress.isComplete) {
 				gameState.achievementConditions = gameState.achievementConditions || {};
 				gameState.achievementConditions.journeyEnd = true;
+				// 只标记刚刚集齐的这一次。结局未返回首页时刷新，仍可看到解锁演出。
+				if (!wasComplete) {
+					try {
+						localStorage.setItem(PENDING_STAR_REVEAL_KEY, '1');
+					} catch (e) {
+						console.warn('未能保存星盘演出提示', e);
+					}
+				}
 				console.log('🏁 旅途的终点成就条件达成！（12/12）');
 			}
 		}

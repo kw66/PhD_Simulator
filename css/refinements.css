@@ -1513,7 +1513,7 @@ button:focus-visible, [tabindex="0"]:focus-visible {
 .game-author a:hover { text-decoration: underline; color: #144fb8; }
 .game-author a:focus-visible { outline: 2px solid #2a68d8; outline-offset: 2px; }
 #visitor-stats {
-    margin: 0 auto 13px;
+    margin: 0 auto 5px;
     padding: 9px 0 0;
     border-top: 1px solid var(--rule);
     font-size: .8rem;
@@ -1541,9 +1541,10 @@ button:focus-visible, [tabindex="0"]:focus-visible {
 #visitor-stats > div + div .control-icon { color: #c17b1e; }
 #visitor-stats .online-dot { width: 8px; height: 8px; border-radius: 50%; margin-inline: 3px; background: #12a777; box-shadow: 0 0 0 3px #ddf7ed; }
 .game-intro {
+    margin-top: 12px;
     line-height: 1.65;
     background: linear-gradient(110deg, #f0f6ff, #f8fbff);
-    margin-bottom: 11px;
+    margin-bottom: 0;
     padding: 11px 17px 12px;
     color: #3b526f;
     box-shadow: inset 0 0 0 1px #dae7f9;
@@ -1559,7 +1560,7 @@ button:focus-visible, [tabindex="0"]:focus-visible {
 .intro-pair:first-child p { text-wrap: inherit; }
 .intro-pair p { margin-bottom: 0; }
 .intro-pair:last-child p[data-intro=normal] strong { color: #9c5714; }
-#player-stats-start { margin-inline: 0; }
+#player-stats-start { margin: 5px 0 15px; }
 #player-stats-start .player-stats-box {
     background: linear-gradient(110deg,#fff9ea,#fff2cd 54%,#ffefc5);
     border: 1px solid #eac67c;
@@ -1583,12 +1584,66 @@ button:focus-visible, [tabindex="0"]:focus-visible {
     color: var(--ink);
     border-bottom: 1px solid var(--rule);
 }
+/* 日月星盘。选中、对应面、已博士毕业分别用勾、虚线和固定星芒区分。 */
+#character-section { margin-bottom: 0; }
+#constellation-note {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: .76rem;
+    font-weight: 500;
+}
+.constellation-select-panel { display: flex; flex-direction: column; }
+.constellation-grid-area { flex: 1 0 auto; }
 .constellation-grid-4x4 {
-    background: linear-gradient(90deg,#eff6ff,#dceaff 50%,#414b81 50%,#283460);
-    border: none;
-    box-shadow: inset 0 0 0 1px #32598310;
-    border-radius: 14px;
-    padding-block: 12px;
+    --legend: 30px;
+    flex-grow: 1;
+    isolation: isolate;
+    place-items: center;
+    border: 0;
+    border-radius: 25px;
+    padding: calc(var(--legend) + 6px) 10px 15px;
+    gap: 9px 6px;
+    background: radial-gradient(ellipse at 9% 4%, #fffc, transparent 38%),
+                linear-gradient(90deg,#eff6ff,#d9e8ff 50%,#354776 50%,#222f57);
+    box-shadow: inset 0 0 0 1px #32598313;
+}
+.sky-labels {
+    position: absolute;
+    top: 3px;
+    inset-inline: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    line-height: var(--legend);
+    color: #315b97;
+    font-size: .82rem;
+    font-weight: 700;
+    word-spacing: .28em;
+    letter-spacing: .08em;
+}
+.sky-labels span + span { color: #ffedbd; }
+.constellation-orbit {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    overflow: hidden;
+    pointer-events: none;
+}
+.constellation-orbit::before, .constellation-orbit::after {
+    content: "";
+    position: absolute;
+}
+.constellation-orbit::before {
+    inset: 0 0 0 50%;
+    background: radial-gradient(circle at 26% 49%,#f9e1a9 0 1px,transparent 1.4px) 0 3px/66px 75px,
+                radial-gradient(circle at 71% 29%,#d6e6ff 0 1px,transparent 1.2px) 8px 5px/43px 56px,
+                radial-gradient(ellipse at 80% 135%,#6994f1,transparent 62%);
+    opacity: .48;
+}
+.constellation-orbit::after {
+    inset: calc(10% + var(--legend) / 2) 12% 10%;
+    border: 1px dashed #8cacdc91;
+    border-radius: 50%;
 }
 #start-screen .gem-rune {
     --face: linear-gradient(150deg,white 35%,#f3f7ff);
@@ -1599,50 +1654,139 @@ button:focus-visible, [tabindex="0"]:focus-visible {
     padding: 0;
     background: var(--face) !important;
     border: 2px solid var(--rim);
-    box-shadow: 0 3px 8px var(--shade);
-    transition: transform .17s, box-shadow .17s;
+    box-shadow: 0 3px 8px var(--shade), inset 0 -2px #e5eeff;
+    transition: transform .15s, box-shadow .15s;
     line-height: 1.17;
 }
 #start-screen .gem-rune.reversed-rune {
-    --face: linear-gradient(150deg,#616da3,#434d80);
+    --face: linear-gradient(150deg,#506596,#31406c);
     --rim: #7785bb;
-    --ring: #ffc375;
+    --ring: #ffcf72;
     --label: white;
     --shade: #0e163d40;
+    box-shadow: 0 3px 8px var(--shade), inset 0 -2px #273762;
 }
-#start-screen .gem-rune.normal-rune.unlocked { --rim: #417ff1; }
-#start-screen .gem-rune.reversed-rune.unlocked { --rim: #ff858b; }
 #start-screen .gem-rune .rune-icon { filter: none; opacity: 1; }
-#start-screen .gem-rune .rune-label {
-    text-shadow: none;
-    color: var(--label) !important;
-    font-size: .72rem;
-}
+#start-screen .gem-rune .rune-label { text-shadow: none; color: var(--label) !important; font-size: .73rem; }
 #start-screen .gem-rune.selected {
-    transform: scale(1.03);
-    box-shadow: 0 0 0 2px var(--face-gap,#e3efff), 0 0 0 4px var(--ring), 0 5px 12px var(--shade);
+    transform: none;
+    box-shadow: 0 0 0 2px var(--ring), 0 0 0 4px var(--face-gap,#fcfdff), 0 4px 12px var(--shade);
 }
-#start-screen .gem-rune.reversed-rune.selected { --face-gap: #353e70; }
+#start-screen .gem-rune.reversed-rune.selected { --face-gap: #384875; }
+.rune-pair, .rune-check, .rune-star {
+    display: none;
+    position: absolute;
+    pointer-events: none;
+    z-index: 3;
+    border-radius: 50%;
+}
+.counterpart .rune-pair {
+    display: block;
+    inset: -5px;
+    border: 1px dashed var(--ring);
+}
+.selected .rune-check, .unlocked .rune-star {
+    display: grid;
+    place-items: center;
+    width: 17px;
+    height: 17px;
+    top: -3px;
+    line-height: 1;
+    font-weight: 700;
+}
+.selected .rune-check {
+    right: -3px;
+    background: var(--ring);
+    color: white;
+    border: 1px solid white;
+    font-size: 11px;
+}
+.reversed-rune.selected .rune-check { color: #533500; border-color: #8d5914; }
+.unlocked .rune-star {
+    left: -4px;
+    color: #ffdf7b;
+    background: #60411f;
+    font-size: 14px;
+    border: 1px solid #ffe8a1;
+    box-shadow: 0 0 6px #ffd15a80;
+}
 @media (hover:hover) {
     #start-screen .gem-rune:hover:not(.selected) { transform: translateY(-2px); box-shadow: 0 4px 9px var(--shade), 0 0 0 2px var(--ring); }
 }
 #start-screen .gem-rune:active { transform: scale(.96); }
-.center-core-overlay { border-radius: 50%; border: 0; padding: 0; background: none; }
-#start-screen .center-core.locked {
-    color: white;
-    background: #243761;
-    border: 2px solid #b6c9ef;
-    opacity: 1;
-    cursor: default;
+#start-screen .gem-rune:focus-visible { outline-color: #0b5598; outline-offset: 4px; }
+#start-screen .reversed-rune:focus-visible { outline-color: #fff5bb; }
+.center-core-overlay, .eclipse {
+    position: absolute;
+    grid-area: 2 / 2 / 4 / 4;
+    place-self: center;
+    inset: auto;
     transform: none;
+    border-radius: 50%;
+    border: 0;
+    padding: 0;
+    background: none;
 }
-#start-screen .center-core.locked .center-text { color: #fff; font-size: .72rem; }
-.constellation-footer { border: none; padding-bottom: 0; }
-.progress-bar-mini { background: var(--rule); }
-.constellation-buttons { border-color: var(--rule); }
-.constellation-buttons .btn { height: 39px; font-weight: 600; border-radius: 9px; }
+#start-screen .center-core {
+    width: 87px;
+    height: 87px;
+    gap: 2px;
+    line-height: 1.2;
+    box-shadow: 0 0 0 2px #27385c, 0 0 0 4px #e9c375, 0 4px 12px #142c5055;
+}
+#start-screen .center-core.locked {
+    color: #ffedc3;
+    background: radial-gradient(circle at 33% 20%,#475c90,#202f55 74%);
+    border: 1px solid #efdfbc;
+    opacity: 1;
+}
+#start-screen .center-core.unlocked {
+    color: #6c410c;
+    background: radial-gradient(circle at 32% 17%,#fffce7,#ffe194 47%,#dfa03c);
+    border: 2px solid #fff3bf;
+}
+#start-screen .center-core.active { box-shadow: 0 0 0 3px #2953af,0 0 0 5px white,0 0 18px #fcb62a; }
+#start-screen .center-core .center-icon { font-size: 1.2rem; }
+#start-screen .center-core.locked .center-text { color: white; font-size: .91rem; margin: 0; }
+#start-screen .center-caption { font-size: .68rem; }
+#start-screen .center-core.unlocked .center-text { font-size: .77rem; }
+#start-screen .center-core-overlay:focus-visible { outline: 3px solid #5187ff; outline-offset: 6px; }
+#star-guide {
+    margin: auto;
+    width: min(340px,92vw);
+    padding: 20px;
+    text-align: left;
+    border: 1px solid var(--rule);
+    color: var(--ink);
+    border-radius: 16px;
+    box-shadow: 0 8px 35px #0d204230;
+}
+#star-guide::backdrop { background: #12244078; backdrop-filter: blur(3px); }
+#star-guide h2 { font-size: 1.12rem; }
+#star-guide p { font-size: .91rem; line-height: 1.65; margin: 10px 0; }
+#star-guide-count { color: var(--accent); font-weight: 700; }
+#star-guide .star-note { color: var(--muted); font-size: .8rem; }
+#star-guide .btn { width: 100%; margin-top: 5px; min-height: 44px; }
+#role-more, #role-close, .role-glance, .eclipse { display: none; }
+.constellation-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+    border-color: var(--rule);
+    padding: 12px 15px;
+}
+.constellation-buttons .btn {
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 5px;
+    gap: 5px;
+    font-size: .86rem;
+    font-weight: 600;
+    white-space: nowrap;
+    border-radius: 9px;
+}
 .constellation-buttons .btn-primary { background: linear-gradient(120deg,#306fdf,#204fc4); }
-.constellation-buttons .btn-primary:disabled { opacity: 1; background: #dee8f8; color: #576d92; }
+.constellation-buttons .btn-primary:disabled, .constellation-buttons #role-more:disabled { opacity: 1; background: #e4ecf8; color: #576d86; }
 .constellation-buttons .btn-warning { color: #8a520d; background: #ffefcd; box-shadow: inset 0 0 0 1px #efc778; }
 .constellation-buttons .difficulty-btn { color: #60439f; background: #f2ebff; box-shadow: inset 0 0 0 1px #d7c3f7; }
 .constellation-buttons .special-mode-btn {
@@ -1652,10 +1796,75 @@ button:focus-visible, [tabindex="0"]:focus-visible {
     box-shadow: none;
 }
 .constellation-buttons .btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 2px 7px #25416d1a; }
-/* 桌面以左栏自然高度为准。余量留给觉醒说明，记录和难度贴齐卡底。 */
-.constellation-select-panel { display: flex; flex-direction: column; }
-.constellation-grid-area { flex: 1 0 auto; }
-.constellation-grid-4x4 { flex-grow: 1; }
+
+/* 结局彩带会延迟生成，回到选角页后不遮挡星盘或按钮。 */
+#start-screen:not(.hidden) ~ #celebration-particles { visibility: hidden; }
+
+/* 首次解锁。日月聚合时仍可直接选角、入学，动画不接管操作。 */
+@media (prefers-reduced-motion: no-preference) {
+    .counterpart .rune-pair { animation: mirror-ring .2s ease-out; }
+    .unveiling .eclipse {
+        display: block;
+        z-index: 11;
+        width: 65px;
+        aspect-ratio: 1;
+        pointer-events: none;
+        animation: star-unveil 1.95s both;
+    }
+    .unveiling .eclipse::before, .unveiling .eclipse::after, .unveiling .eclipse i {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+    }
+    .unveiling .eclipse i:first-child {
+        background: radial-gradient(circle at 43% 43%,#fffce0 10%,#ffd361 54%,#f39424 83%);
+        box-shadow: inset 0 0 0 2px #f6ac3c,0 0 6px #ffdb65,0 0 22px #ffb625;
+        animation: star-sun 1.95s both;
+    }
+    .unveiling .eclipse i:first-child::before {
+        content: "";
+        position: absolute;
+        inset: -20%;
+        background: repeating-conic-gradient(#ffb643 0deg 3deg, transparent 4deg 30deg);
+        mask-image: radial-gradient(transparent 52%,black 54% 60%,transparent 69%);
+    }
+    .unveiling .eclipse i + i {
+        background: radial-gradient(circle at 68% 37%,transparent 50%,#fffdeb 51%,#bddbff 73%);
+        filter: drop-shadow(0 1px 2px #5b7dcc) drop-shadow(0 0 7px #91baff);
+        animation: star-moon 1.95s both;
+    }
+    .unveiling .eclipse::before {
+        border: 2px solid #fff1b8;
+        box-shadow: 0 0 14px #ffd35e,inset 0 0 10px #ffd35e;
+        animation: star-ring 1.95s both;
+    }
+    .unveiling .eclipse::after {
+        background: repeating-conic-gradient(#fff6d4 0deg 1deg,transparent 2deg 15deg);
+        mask-image: radial-gradient(transparent 38%,black 50%,transparent 70%);
+        animation: star-ring 1.95s both;
+    }
+    .unveiling .center-core-overlay:not(:focus):not(:has(.active)) { animation: star-core 1.95s both; }
+    .unveiling .rune-star { animation: star-glint 1.25s ease-in-out; }
+}
+@keyframes mirror-ring { from { opacity: .2; transform: scale(.85); } }
+@keyframes star-unveil { 0%, 95%, 100% { opacity: 0; } 14%, 70% { opacity: 1; } }
+@keyframes star-sun {
+    0% { transform: translate(-92%,-13%) scale(.28); }
+    24% { transform: translate(-60%,12%) scale(.76); }
+    54% { transform: translateX(0) scale(1); opacity: 1; }
+    67%,100% { transform: scale(.1); opacity: 0; }
+}
+@keyframes star-moon {
+    0% { transform: translate(92%,13%) scale(.28) rotate(80deg); }
+    24% { transform: translate(60%,-12%) scale(.78) rotate(45deg); }
+    54% { transform: translateX(0) scale(1.04); opacity: 1; }
+    67%,100% { transform: scale(.1); opacity: 0; }
+}
+@keyframes star-ring { 0%,50% { transform: scale(.2); opacity: 0; } 60% { opacity: 1; } 95%,100% { transform: scale(3.25); opacity: 0; } }
+@keyframes star-core { 0%,49% { opacity: 0; } 61% { opacity: 1; } 72% { transform: scale(1.14); } 100% { transform: scale(1); } }
+@keyframes star-glint { 46% { transform: scale(1.24); box-shadow: 0 0 10px #fbbe34; } }
+
 #selected-char-preview {
     --face-height: 26.875rem;
     container: role-preview / inline-size;
@@ -1676,8 +1885,25 @@ button:focus-visible, [tabindex="0"]:focus-visible {
     background: linear-gradient(160deg,#fbfdff,#f0f6ff);
     box-shadow: none;
 }
-.preview-card-placeholder .placeholder-icon { font-size: 2.2rem; }
-.preview-card-placeholder .placeholder-text { color: var(--muted); line-height: 1.75; opacity: 1; }
+#start-screen .preview-card-placeholder {
+    display: flex;
+    width: 100%;
+    padding: 16px;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: var(--ink);
+    font-size: .83rem;
+    line-height: 1.72;
+}
+.first-pair { display: flex; gap: 12px; align-items: center; margin-bottom: 15px; color: #6485bf; font-size: 1.2rem; }
+.first-pair span { font-size: 1.6rem; background: white; box-shadow: 0 3px 10px #23548819; border-radius: 50%; width: 52px; line-height: 52px; }
+.first-pair span + span { background: #364778; }
+.preview-card-placeholder strong { color: var(--accent); font-size: .96rem; }
+.preview-card-placeholder > p { color: var(--muted); margin-top: 6px; text-wrap: balance; }
+.entry-tips { border-top: 1px solid var(--rule); margin-top: 16px; text-align: left; }
+.entry-tips p { margin-top: 10px; }
+.entry-tips b { color: #275197; }
 #selected-char-preview .preview-card {
     --frame: #629eef;
     --line: #87b0ea;
@@ -1700,13 +1926,14 @@ button:focus-visible, [tabindex="0"]:focus-visible {
     background: linear-gradient(150deg,#fff 0%,#f2f9ff 32%,#d9edff 76%,#c0dfff) !important;
 }
 #selected-char-preview .reversed-card {
-    --frame: #da4747;
-    --line: #b94b52;
-    --divider: #85333b;
-    --glow: #ae193034;
-    --wash: #76293440;
-    --card-ink: #ffb5ae;
+    --frame: #798dc7;
+    --line: #99ace0;
+    --divider: #6b7fae;
+    --glow: #495aa133;
+    --wash: #aabaf616;
+    --card-ink: #e5ecff;
 }
+
 #selected-char-preview .gold-card {
     --frame: #d0a329;
     --line: #c29a39;
@@ -1827,7 +2054,7 @@ button:focus-visible, [tabindex="0"]:focus-visible {
 #selected-char-preview .difficulty-rate, #selected-char-preview .difficulty-label,
 #selected-char-preview .difficulty-badge { font-size: .71rem; }
 #selected-char-preview .difficulty-stars .no-data { color: var(--muted); font-size: .75rem; }
-#selected-char-preview .reversed-card .no-data { color: #ffd9db; }
+#selected-char-preview .reversed-card .no-data { color: #d3dcff; }
 @container role-preview (max-width: 295px) {
     #selected-char-preview .preview-icon { width: 36px; height: 36px; font-size: 1.4rem; }
     #selected-char-preview .preview-header { column-gap: 6px; }
@@ -1837,7 +2064,7 @@ button:focus-visible, [tabindex="0"]:focus-visible {
 #selected-char-preview .card-particles-container { inset: 0; width: 100%; height: 100%; overflow: clip; opacity: .25; }
 #selected-char-preview .card-particle { left: 50%; top: 50%; }
 
-.card-flip-inner.flipping { animation: reveal-character .62s ease-out forwards; }
+.card-flip-inner.flipping { animation: reveal-character .36s ease-out forwards; }
 @keyframes reveal-character {
     0%, 22% { transform: rotateY(180deg) scale(.96); }
     100% { transform: rotateY(0deg); }
@@ -2103,18 +2330,65 @@ button:focus-visible, [tabindex="0"]:focus-visible {
     #player-stats-start .ps-row { grid-template-columns: auto auto auto; }
     #player-stats-start .ps-item { gap: 2px; font-size: clamp(.67rem,3.1vw,.76rem); }
     #player-stats-start .ps-item strong { font-size: 1.05em; }
-    #selected-char-preview { --face-height: 27rem; padding: 10px; }
+    #player-stats-start, #player-stats-start .player-stats-box { margin-bottom: 10px; }
+    .constellation-wrapper { gap: 9px; }
+    .constellation-select-panel { order: 0; }
+    .constellation-panel-header { padding: 8px 12px; }
+    #constellation-note { font-size: .72rem; }
+    .constellation-grid-area { padding: 10px 10px 0; }
+    .constellation-grid-4x4 {
+        max-width: 338px;
+        --legend: 26px;
+        padding: 31px 6px 12px;
+        gap: 8px 3px;
+    }
+    .constellation-grid-4x4 .gem-rune { height: clamp(46px,13.5vw,55px); width: clamp(46px,13.5vw,55px); }
+    #start-screen .gem-rune .rune-label { font-size: .71rem; }
+    #start-screen .center-core { width: 78px; height: 78px; }
+    #start-screen .center-core.unlocked .center-text { font-size: .71rem; }
+    .role-glance {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-height: 116px;
+        margin: 10px 10px 0;
+        border: 1px solid #d5e4fa;
+        border-radius: 11px;
+        padding: 9px 11px;
+        background: #f2f7ff;
+        color: #214579;
+        text-align: left;
+        font-size: .83rem;
+        line-height: 1.57;
+        text-wrap: pretty;
+    }
+    .role-glance > div { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+    .role-glance strong { font-size: 1rem; }
+    .role-glance .mode-tag { font-size: .72rem; flex: none; font-weight: 600; }
+    .role-glance p { color: var(--muted); font-size: .8rem; }
+    .role-glance b { margin-top: 5px; font-weight: 600; }
+    .role-glance[data-tone=reversed] { color: #47356a; background: #f4f0fd; border-color: #ddd2f6; }
+    .role-glance .mode-tag.reversed { color: #5c3380; }
+    .role-glance[data-tone=gold] { color: #754506; background: #fffae8; border-color: #ecd18a; }
+    .role-glance[data-tone=gold] .mode-tag { background: #f8e4a5; color: #71440c; }
+    .constellation-buttons {
+        grid-template-columns: repeat(12,minmax(0,1fr));
+        gap: 7px;
+        padding: 10px;
+        border: 0;
+    }
+    .constellation-buttons .btn { grid-column: span 4; gap: 3px; padding-inline: 3px; font-size: .81rem; }
+    .constellation-buttons #start-btn, #role-more { grid-column: span 6; font-size: .89rem; }
+    .constellation-buttons #role-more { display: flex; background: #edf4ff; color: #2253aa; }
+    #role-more[aria-expanded=true] .control-icon, #role-close .control-icon { transform: rotate(180deg); }
+    #role-details:not(.expanded) { display: none; }
+    #role-details { scroll-margin-block: 8px; }
+    #role-details .constellation-panel-header { padding-block: 0; }
+    #role-close { display: flex; margin-left: auto; align-items: center; gap: 6px; padding: 0 4px; min-height: 44px; color: var(--accent); background: transparent; border: none; }
+    /* 能力和介绍已紧邻星盘，展开后只补充觉醒、战绩与难度。 */
+    #selected-char-preview { --face-height: 21.25rem; padding: 10px; }
+    #selected-char-preview :is(.preview-header,.preview-bonus) { display: none; }
     #selected-char-preview .card-flip-container, #selected-char-preview .preview-card { max-width: 330px; }
-    .preview-card-placeholder { min-height: 0; flex-direction: row; gap: 10px; max-width: none; padding: 3px 6px; text-align: left; }
-    .preview-card-placeholder .placeholder-icon { font-size: 1.4rem; margin: 0; }
-    .preview-card-placeholder .placeholder-text { font-size: .8rem; }
-    .constellation-panel-header { padding: 9px 12px; }
-    .constellation-grid-area { padding: 12px; }
-    .constellation-grid-4x4 { max-width: 300px; }
-    .constellation-grid-4x4 .gem-rune { height: clamp(46px,13vw,52px); width: clamp(46px,13vw,52px); }
-    #start-screen .gem-rune .rune-label { font-size: .68rem; }
-    #start-screen .center-core { width: 56px; height: 56px; }
-    #start-screen .center-core .center-text { font-size: .61rem; }
 }
 @media (min-width: 480px) and (max-width: 700px) {
     .game-author a span { display: inline; }
@@ -2124,17 +2398,35 @@ button:focus-visible, [tabindex="0"]:focus-visible {
     #player-stats-start .ps-item i { display: none; }
 }
 @media (max-width: 350px) {
-    #selected-char-preview { --face-height: 27.75rem; }
+    .constellation-buttons .btn { font-size: .75rem; }
+    .role-glance { font-size: .78rem; padding-inline: 9px; }
+    .role-glance strong { font-size: .92rem; }
+    #selected-char-preview { --face-height: 22.25rem; }
     #selected-char-preview .preview-card { padding: 13px; }
-    #selected-char-preview .preview-name { font-size: .94rem; }
-    #selected-char-preview .preview-icon { width: 34px; height: 34px; font-size: 1.32rem; }
-    #selected-char-preview .preview-header { column-gap: 6px; }
-    #selected-char-preview .mode-tag { font-size: .64rem; padding-inline: 4px; }
-    #selected-char-preview .preview-desc { font-size: .745rem; text-wrap: balance; }
     #selected-char-preview .difficulty-container { padding-inline: 5px; }
-
-
     #selected-char-preview .meta-records table { font-size: .71rem; }
+}
+@media (max-width: 415px) {
+    .constellation-buttons .btn-warning { grid-column: span 3; }
+    .constellation-buttons .difficulty-btn { grid-column: span 5; }
+}
+@media (max-width: 370px) {
+    .constellation-buttons .difficulty-btn .control-icon { display: none; }
+}
+@media (max-width: 700px) and (max-height: 680px) {
+    .campus-header { padding-top: 8px; padding-bottom: 4px; }
+    #player-stats-start .player-stats-box { padding-block: 7px; }
+    #player-stats-start, #player-stats-start .player-stats-box { margin-bottom: 7px; }
+    .constellation-grid-4x4 { padding-block: 28px 9px; row-gap: 6px; }
+    .constellation-grid-4x4 .gem-rune { width: clamp(44px,7.6vh,50px); height: clamp(44px,7.6vh,50px); }
+    .role-glance { min-height: 103px; margin-top: 7px; padding-block: 7px; line-height: 1.45; }
+    .constellation-buttons { padding-top: 7px; }
+}
+@media (max-width: 700px) and (max-height: 605px) {
+    .constellation-panel-header { padding-block: 5px; }
+    .constellation-grid-area { padding-top: 6px; }
+    .constellation-buttons { gap: 5px; }
+    .role-glance { font-size: .78rem; }
 }
 @media (prefers-reduced-motion: reduce) {
     #start-screen .card-flip-inner, #game-screen .log-entry { animation: none; }

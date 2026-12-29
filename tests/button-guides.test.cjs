@@ -689,6 +689,130 @@ test('the two hidden help buttons keep their chosen action and original bonus th
     }
 });
 
+test('the paired sky keeps admission in view and only expands details on request', async t => {
+    const page = await startPage(t, 390, 844);
+    const board = page.locator('.constellation-grid-4x4');
+    const more = page.locator('#role-more');
+    assert.equal(await board.evaluate(el => getComputedStyle(el).borderRadius), '25px');
+    assert.equal(await page.locator('#start-btn').isEnabled(), false);
+    assert.equal(await more.isEnabled(), false);
+    await page.locator('.center-core-overlay').tap();
+    assert.match(await page.locator('#star-guide[open]').innerText(), /0\/12[\s\S]*诅咒或祝福/);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#start-btn').isEnabled(), false);
+
+    for (const [width, height] of [[320, 568], [360, 740], [390, 844]]) {
+        await page.setViewportSize({ width, height });
+        const first = await page.evaluate(() => {
+            switchMode(false);
+            difficultySettings.totalPoints = 25;
+            updateDifficultyButton();
+            return document.querySelector('#start-btn').getBoundingClientRect().bottom;
+        });
+        assert.ok(first <= height, String(width));
+        const all = await board.evaluate(el => {
+            const btn = document.querySelector('#start-btn');
+            const difficulty = document.querySelector('.difficulty-btn');
+            return [...el.querySelectorAll('.gem-rune')].map(rune => {
+                rune.click();
+                renderCharacterGrid();
+                const other = el.querySelector('.counterpart');
+                const col = item => Number(item.dataset.position) % 4;
+                const row = item => Math.floor(Number(item.dataset.position) / 4);
+                return rune === el.querySelector('.selected[aria-pressed=true]') &&
+                    el.querySelectorAll('[aria-pressed=true]').length === 1 &&
+                    el.querySelectorAll('.counterpart').length === 1 && other.dataset.char === rune.dataset.char &&
+                    other.dataset.reversed !== rune.dataset.reversed && col(other) + col(rune) === 3 && row(other) === row(rune) &&
+                    rune.querySelector('.rune-check').offsetWidth > 0 && other.querySelector('.rune-pair').offsetWidth > 0 &&
+                    difficulty.scrollWidth <= difficulty.clientWidth + 1 && window.scrollY === 0 &&
+                    btn.getBoundingClientRect().bottom;
+            });
+        });
+        assert.deepEqual(all, Array(12).fill(first), String(width));
+    }
+    assert.equal(await page.locator('#role-details').isVisible(), false);
+    await page.locator('.normal-rune[data-char=social]').tap();
+    await more.tap();
+    await page.evaluate(() => renderCharacterGrid());
+    assert.equal(await more.getAttribute('aria-expanded'), 'true');
+    assert.equal(await page.locator('.hidden-awaken').isVisible(), true);
+    assert.equal(await page.locator('.meta-records').isVisible(), true);
+    await page.locator('#role-close').tap();
+    assert.equal(await page.evaluate(() => window.scrollY), 0);
+    assert.equal(await page.locator('#role-more:focus').count(), 1);
+    assert.equal(await page.locator('#role-details').isVisible(), false);
+    await page.locator('.center-core-overlay').tap();
+    await page.locator('#star-guide button').tap();
+    assert.equal(await board.locator('.selected').getAttribute('data-char'), 'social');
+});
+
+test('PhD stars use existing records and the last eligible graduation reveals the center once on return', async t => {
+    const page = await startPage(t);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.evaluate(() => {
+        const all = Object.fromEntries(characters.map(c => [c.id, true]));
+        localStorage.setItem(PHD_UNLOCK_KEY, JSON.stringify({ normal: all, reversed: { ...all, chosen: false } }));
+        renderCharacterGrid();
+    });
+    const stars = page.locator('.rune-star:visible');
+    assert.equal(await stars.count(), 11);
+    await page.locator('.reversed-rune[data-char=chosen]').tap();
+    assert.equal(await page.locator('.selected .rune-star').isVisible(), false);
+    assert.equal(await page.locator('.counterpart .rune-star').isVisible(), true);
+    await page.locator('#start-btn').tap();
+    await page.locator('.advisor-option').first().tap();
+    const pending = () => page.evaluate(() => [getTrueNormalUnlockProgress().unlocked,
+        localStorage.getItem(PENDING_STAR_REVEAL_KEY), !!document.querySelector('.unveiling')]);
+    for (const key of ['activeCurses', 'activeBlessings']) {
+        await page.evaluate(key => {
+            gameState[key] = { example: 1 };
+            recordCharacterPhdUnlock(gameState.character, gameState.isReversed);
+            gameState[key] = {};
+        }, key);
+        assert.deepEqual(await pending(), [11, null, false]);
+    }
+    await page.evaluate(() => {
+        triggerEnding('phd');
+        renderCharacterGrid();
+    });
+    assert.deepEqual(await pending(), [12, '1', false]);
+    const animations = await page.evaluate(() => {
+        restartGame();
+        return document.getAnimations().map(animation => animation.animationName);
+    });
+    assert.ok(animations.includes('star-sun') && animations.includes('star-moon'));
+    assert.deepEqual(await pending(), [12, null, true]);
+    assert.equal(await stars.count(), 12);
+    assert.equal(await page.locator('#celebration-particles').evaluate(el => getComputedStyle(el).visibility), 'hidden');
+    await page.locator('.unveiling').waitFor({ state: 'detached' });
+    await page.evaluate(() => {
+        recordCharacterPhdUnlock('chosen', true);
+        renderCharacterGrid();
+    });
+    assert.deepEqual(await pending(), [12, null, false]);
+    await page.reload();
+    assert.deepEqual(await pending(), [12, null, false]);
+    await page.locator('.center-core-overlay').press('Enter');
+    assert.equal(await page.locator('.counterpart').count(), 0);
+    await page.locator('#start-btn').tap();
+    await page.locator('.advisor-option').first().tap();
+    assert.deepEqual(await page.evaluate(() => [gameState.character, gameState.isTrueNormal]), ['true-normal', true]);
+});
+
+test('reduced motion still grants the final star after a reload without queuing a later replay', async t => {
+    const page = await startPage(t);
+    await page.evaluate(() => {
+        const all = Object.fromEntries(characters.map(c => [c.id, true]));
+        localStorage.setItem(PHD_UNLOCK_KEY, JSON.stringify({ normal: all, reversed: all }));
+        localStorage.setItem(PENDING_STAR_REVEAL_KEY, '1');
+    });
+    await page.reload();
+    assert.equal(await page.locator('.center-core.unlocked').isVisible(), true);
+    assert.equal(await page.locator('.rune-star:visible').count(), 12);
+    assert.equal(await page.locator('.unveiling').count(), 0);
+    assert.equal(await page.evaluate(() => localStorage.getItem(PENDING_STAR_REVEAL_KEY)), null);
+});
+
 test('the 13 character faces share one size at each width and keep the controls anchored', async t => {
     const page = await startPage(t, 1440, 900);
     await page.evaluate(() => {
@@ -706,6 +830,10 @@ test('the 13 character faces share one size at each width and keep the controls 
     });
     for (const width of [1440, 701, 390, 320]) {
         await page.setViewportSize({ width, height: 844 });
+        if (width <= 700 && await page.locator('#role-more').getAttribute('aria-expanded') === 'false') {
+            await page.locator('.normal-rune[data-char=normal]').click();
+            await page.locator('#role-more').click();
+        }
         const faces = await page.evaluate(() => {
             const q = selector => document.querySelector(selector);
             const selectors = [...document.querySelectorAll('.constellation-rune[data-char]')].map(rune =>

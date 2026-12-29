@@ -9,7 +9,7 @@ async function openPage(width){
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*supabase*',r=>r.request().resourceType()==='script'?r.continue():r.abort());
  await page.goto(process.env.V1_TEST_URL||'http://127.0.0.1:4320/',{waitUntil:'networkidle'});
- await page.locator('[onclick*="selectCharacterFromRune(\'normal\', false)"]').click();
+ await page.locator('.normal-rune[data-char=normal]').click();
  await page.locator('#start-btn').click();await page.locator('.advisor-option').first().waitFor();
  await page.locator('.advisor-option').first().click();
  await page.evaluate(()=>{

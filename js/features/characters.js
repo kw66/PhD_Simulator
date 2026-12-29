@@ -3,8 +3,6 @@
 			isReversedMode = reversed;
 			isTrueNormalMode = false;
 			selectedCharacter = null;
-			document.getElementById('normal-mode-btn')?.classList.toggle('active', !reversed);
-			document.getElementById('reversed-mode-btn')?.classList.toggle('active', reversed);
 			renderCharacterGrid();
 		}
 
@@ -12,6 +10,7 @@
 			// 初始化折叠状态
 			initCollapseStates();
 			initStartSectionStates();
+			initConstellation();
 			if (typeof initWheelScrollFix === 'function') {
 				initWheelScrollFix();
 			}
@@ -81,47 +80,157 @@
 			// 应用保存的开始页面折叠状态
 			applyStartSectionStates();
 		}
-				
 
+		const STAR_PAIRS = [
+			// 正位位置、角色、正位简称、逆位简称。逆位在同一行的镜像位置。
+			[0, 'normal', '大多数', '怠惰'],
+			[1, 'genius', '院士', '愚钝'],
+			[4, 'social', '社交', '嫉妒'],
+			[8, 'rich', '富豪', '贪求'],
+			[12, 'teacher-child', '子女', '玩世'],
+			[13, 'chosen', '天选', '空想']
+		];
 
+		function initConstellation() {
+			const board = document.querySelector('.constellation-grid-4x4');
+			const slots = [];
+			for (const [left, id, front, back] of STAR_PAIRS) {
+				const role = characters.find(c => c.id === id);
+				const right = left + 3 - 2 * (left % 4);
+				slots[left] = { id, icon: role.icon, name: front, reversed: false };
+				slots[right] = { id, icon: role.reversed.icon, name: back, reversed: true };
+			}
 
-
-		// ==================== 3. 修改renderCharacterGrid添加折叠功能 ====================
-		// 点击解锁栏符文，选中角色并更新预览
-		function selectCharacterFromRune(charId, isReversedSide) {
-			if (isReversedSide !== isReversedMode) switchMode(isReversedSide);
-			selectCharacter(charId);
+			// 按屏幕顺序建立按钮，中心占用中间四格，之后只更新状态。
+			const core = board.querySelector('.center-core-overlay');
+			slots.forEach(({ id, icon, name, reversed }, position) => {
+				const button = document.createElement('button');
+				button.type = 'button';
+				button.className = 'constellation-rune gem-rune ' + (reversed ? 'reversed-rune' : 'normal-rune');
+				button.dataset.char = id;
+				button.dataset.reversed = String(reversed);
+				button.dataset.position = String(position);
+				button.style.gridArea = `${Math.floor(position / 4) + 1} / ${position % 4 + 1}`;
+				button.innerHTML = `
+					<span class="rune-icon" aria-hidden="true">${icon}</span>
+					<span class="rune-label">${name}</span>
+					<span class="rune-pair" aria-hidden="true"></span>
+					<span class="rune-check" aria-hidden="true">✓</span>
+					<span class="rune-star" aria-hidden="true">✦</span>`;
+				button.addEventListener('click', () => selectCharacterFromRune(id, reversed));
+				board.insertBefore(button, core);
+			});
+			core.addEventListener('click', toggleTrueNormalMode);
+			document.getElementById('start-btn').addEventListener('click', startGame);
+			document.getElementById('role-more').addEventListener('click', () => {
+				setRoleDetails(!document.getElementById('role-details').classList.contains('expanded'), true);
+			});
+			document.getElementById('role-close').addEventListener('click', () => setRoleDetails(false, true));
+			document.addEventListener('visibilitychange', playPendingUnlock);
+			function finishReveal(event) {
+				if (event.animationName === 'star-unveil') board.classList.remove('unveiling');
+			}
+			board.addEventListener('animationend', finishReveal);
+			board.addEventListener('animationcancel', finishReveal);
 		}
 
-		function updateRuneSelection(charId, isReversedSide) {
-			const center = document.querySelector('.center-core-overlay');
-			center?.setAttribute('aria-pressed', String(isTrueNormalMode));
-			center?.querySelector('.center-core')?.classList.toggle('active', isTrueNormalMode);
-			document.querySelectorAll('.constellation-rune').forEach(rune => {
-				const selected = !isTrueNormalMode && rune.dataset.char === charId &&
-					rune.dataset.reversed === String(isReversedSide);
-				rune.classList.toggle('selected', selected);
-				rune.setAttribute('aria-pressed', String(selected));
+		let roleScrollTop = 0;
+		function setRoleDetails(open, scroll = false) {
+			const button = document.getElementById('role-more');
+			const details = document.getElementById('role-details');
+			if (scroll && open) roleScrollTop = window.scrollY;
+			button.setAttribute('aria-expanded', String(open));
+			details.classList.toggle('expanded', open);
+			if (!scroll) return;
+			// 仅显式要求查看详情时滚动。选角、异步读回战绩不改变滚动位置。
+			const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+			if (open) {
+				details.scrollIntoView({ block: 'nearest', behavior });
+			} else {
+				button.focus({ preventScroll: true });
+				window.scrollTo({ top: roleScrollTop, behavior });
+			}
+		}
+
+		function updateRoleSide(reversed) {
+			isReversedMode = reversed;
+			document.querySelectorAll('#game-intro [data-intro]').forEach(paragraph => {
+				paragraph.hidden = paragraph.dataset.intro !== (reversed ? 'reversed' : 'normal');
 			});
 		}
 
-		// 更新右侧角色预览面板
-		function updateCharacterPreview(charId, isReversedSide, isLocked = false, animate = true) {
-			const previewContainer = document.getElementById('selected-char-preview');
-			if (!previewContainer) return;
+		function selectCharacterFromRune(charId, isReversedSide) {
+			updateRoleSide(isReversedSide);
+			selectCharacter(charId);
+		}
 
-			// 显示锁定状态
-			if (isLocked) {
-				previewContainer.innerHTML = `
-					<div class="preview-card-placeholder">
-						<div class="placeholder-icon">🔒</div>
-						<div class="placeholder-text">角色未解锁</div>
-						<div style="font-size:0.7rem;color:var(--text-secondary);margin-top:8px;">完成博士毕业以解锁此角色</div>
-					</div>
-				`;
-				return;
+		function updateRuneSelection() {
+			const center = document.querySelector('.center-core-overlay');
+			if (!center.hasAttribute('aria-haspopup')) center.setAttribute('aria-pressed', String(isTrueNormalMode));
+			center.querySelector('.center-core').classList.toggle('active', isTrueNormalMode);
+			document.querySelectorAll('.constellation-rune').forEach(rune => {
+				const sameRole = !isTrueNormalMode && rune.dataset.char === selectedCharacter?.id;
+				const selected = sameRole && rune.dataset.reversed === String(isReversedMode);
+				rune.classList.toggle('selected', selected);
+				rune.classList.toggle('counterpart', sameRole && !selected);
+				rune.setAttribute('aria-pressed', String(selected));
+			});
+			document.getElementById('start-btn').disabled = !selectedCharacter;
+			document.getElementById('role-more').disabled = !selectedCharacter;
+		}
+
+		function updateStarProgress() {
+			const progress = getTrueNormalUnlockProgress();
+			document.querySelectorAll('.constellation-rune').forEach(button => {
+				const side = button.dataset.reversed === 'true';
+				const record = progress.details.find(item => item.id === button.dataset.char);
+				const cleared = side ? record.reversedUnlocked : record.normalUnlocked;
+				button.classList.toggle('unlocked', cleared);
+				button.setAttribute('aria-label', (side ? '逆位' : '正位') + button.querySelector('.rune-label').textContent +
+					(cleared ? '，已博士毕业' : ''));
+			});
+			const center = document.querySelector('.center-core-overlay');
+			const core = center.querySelector('.center-core');
+			const count = `${progress.unlocked}/${progress.total}`;
+			core.classList.toggle('locked', !progress.isComplete);
+			core.classList.toggle('unlocked', progress.isComplete);
+			center.querySelector('.center-icon').innerHTML = progress.isComplete ? '<span class="gold-icon">👤</span>' : '🔒';
+			center.querySelector('.center-text').textContent = progress.isComplete ? '真·大多数' : count;
+			center.querySelector('.center-caption').hidden = progress.isComplete;
+			center.setAttribute('aria-label', progress.isComplete ? '真·大多数' : `星盘中心，博士毕业 ${count}，查看解锁条件`);
+			if (progress.isComplete) {
+				center.removeAttribute('aria-haspopup');
+			} else {
+				center.setAttribute('aria-haspopup', 'dialog');
+				center.removeAttribute('aria-pressed');
 			}
 
+			const hint = progress.isComplete ? '真·大多数已解锁' :
+				progress.unlocked ? `✦ 博士毕业 ${count}` : '外圈 12 个位置均可选';
+			const note = document.getElementById('constellation-note');
+			if (note.textContent !== hint) note.textContent = hint;
+			document.getElementById('star-guide-count').textContent = `博士毕业　${count}`;
+			if (progress.isComplete) playPendingUnlock();
+			else isTrueNormalMode = false;
+		}
+
+		// 结局页与选角页分开。只有刚达成 12/12 的玩家，回到可见星盘后才播放一次。
+		function playPendingUnlock() {
+			const board = document.querySelector('.constellation-grid-4x4');
+			if (document.hidden || !board?.getClientRects().length || !board.querySelector('.center-core.unlocked')) return;
+			try {
+				if (!localStorage.getItem(PENDING_STAR_REVEAL_KEY)) return;
+				localStorage.removeItem(PENDING_STAR_REVEAL_KEY);
+			} catch {
+				return;
+			}
+			if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+			board.classList.add('unveiling');
+		}
+
+		// 更新右侧角色预览面板
+		function updateCharacterPreview(charId, isReversedSide, animate = true) {
+			const previewContainer = document.getElementById('selected-char-preview');
 			const char = characters.find(c => c.id === charId);
 			if (!char) return;
 
@@ -188,6 +297,9 @@
 			const modeTag = isReversedSide
 				? '<span class="mode-tag reversed">🌑 逆位</span>'
 				: '<span class="mode-tag normal">☀️ 正位</span>';
+
+			setRoleGlance(displayName, modeTag, displayDesc, displayBonus,
+				isTrueNormalAvailable ? 'gold' : isReversedSide ? 'reversed' : 'normal');
 
 			const bonusClass = isReversedSide ? 'reversed-bonus' : 'normal-bonus';
 			const awakenClass = isReversedSide ? 'reversed-awaken' : 'normal-awaken';
@@ -355,7 +467,7 @@
 				</div>
 			`;
 
-			if (animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			if (animate && previewContainer.getClientRects().length && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
 				const particles = previewContainer.querySelector('#card-particles');
 				setTimeout(() => {
 					if (particles.isConnected) createCardParticles(particleClass);
@@ -409,535 +521,65 @@
 			}, 1500);
 		}
 
-		// 选中角色并滚动到卡片位置（保留用于兼容）
-		function selectAndScrollToCharacter(charId) {
-			selectCharacter(charId);
+		function showEmptyRole() {
+			const intro = `<strong>点选角色，查看能力和觉醒</strong>
+				<p>选中一面，虚线会标出同一角色的另一面。</p>`;
+			document.querySelector('.role-glance').innerHTML = intro +
+				'<p>硕士 3 年，转博后从入学起共 5 年。</p>';
+			document.getElementById('selected-char-preview').innerHTML = `
+				<div class="preview-card-placeholder">
+					<div class="first-pair" aria-hidden="true"><span>👤</span> ⇄ <span>😴</span></div>
+					${intro}
+					<div class="entry-tips">
+						<p><b>🎓 毕业</b>　硕士 3 年，转博后从入学起共 5 年。选导师时可以看到毕业要求。</p>
+						<p><b>💡 开局</b>　先专注自己的论文，再完成关系网的任务。</p>
+						<p><b>⚠️ 注意</b>　SAN、社交、导师好感和金币别掉到负数，0 点还能撑住！</p>
+					</div>
+				</div>`;
+			document.querySelector('.role-glance').removeAttribute('data-tone');
+			setRoleDetails(false);
 		}
 
 		function renderCharacterGrid() {
-			const grid = document.getElementById('character-grid');
-			if (!grid) return;  // ★★★ 修复：添加null检查 ★★★
-			document.querySelectorAll('#game-intro [data-intro]').forEach(paragraph => {
-				paragraph.hidden = paragraph.dataset.intro !== (isReversedMode ? 'reversed' : 'normal');
-			});
-
-			// ★★★ 迁移老玩家数据（首次加载时估算总局数）★★★
+			updateRoleSide(isReversedMode);
 			migrateGamesPlayedCount();
-
-			// ★★★ 渲染玩家统计（选择角色栏之上）★★★
-			const playerStatsContainer = document.getElementById('player-stats-start');
-			if (playerStatsContainer) {
-				playerStatsContainer.innerHTML = renderPlayerStatsHTML('default');
-			}
-
-			const globalRecords = globalCharacterRecords;
-
-			// 检查真·大多数解锁状态
-			const trueNormalUnlocked = isTrueNormalUnlocked();
-			const unlockProgress = getTrueNormalUnlockProgress();
-			
-			// 获取全球博士通关统计
-			const globalPhdStats = {};
-			let trueNormalUnlockedCount = 0;
-			
-			if (statsCache) {
-				const allCharIds = ['genius', 'social', 'rich', 'teacher-child', 'chosen', 'normal'];
-				allCharIds.forEach(charId => {
-					const normalData = statsCache.normal?.characterEndings?.[charId];
-					globalPhdStats[`${charId}_normal`] = normalData?.hard || 0;
-					
-					const reversedData = statsCache.reversed?.characterEndings?.[charId];
-					globalPhdStats[`${charId}_reversed`] = reversedData?.hard || 0;
-				});
-				
-				const trueNormalData = statsCache.normal?.characterEndings?.['true-normal'];
-				trueNormalUnlockedCount = trueNormalData?.hard || 0;
-			}
-
-			// ★★★ 获取角色卡片折叠状态 ★★★
-			const cardCollapseStates = getCharacterCardCollapseStates();
-
-		// 解锁进度栏 - 星盘风格
-		const progressContainer = document.getElementById('true-normal-progress');
-			const focusedButton = progressContainer
-				? Array.from(progressContainer.querySelectorAll('button')).indexOf(document.activeElement)
-				: -1;
-		if (progressContainer) {
-			const trueNormalUnlocked = isTrueNormalUnlocked();
-			const unlockProgress = getTrueNormalUnlockProgress();
-
-			// 计算进度
-			const normalUnlocked = unlockProgress.details.filter(d => d.normalUnlocked).length;
-			const reversedUnlocked = unlockProgress.details.filter(d => d.reversedUnlocked).length;
-			const totalUnlocked = normalUnlocked + reversedUnlocked;
-			const progressPercent = (totalUnlocked / 12 * 100).toFixed(0);
-
-			// 正位角色图标
-			const normalIcons = {
-				'normal': '👤',
-				'genius': '🔬',
-				'social': '🤝',
-				'rich': '💰',
-				'teacher-child': '👨‍👧',
-				'chosen': '⭐'
-			};
-
-			// 逆位角色图标
-			const reversedIcons = {
-				'normal': '😴',
-				'genius': '🤡',
-				'social': '🐍',
-				'rich': '🏴‍☠️',
-				'teacher-child': '🎪',
-				'chosen': '🌀'
-			};
-
-			// 角色名称缩写
-			const normalNameMap = {
-				'normal': '大多数',
-				'genius': '院士',
-				'social': '社交',
-				'rich': '富豪',
-				'teacher-child': '子女',
-				'chosen': '天选'
-			};
-
-			const reversedNameMap = {
-				'normal': '怠惰',
-				'genius': '愚钝',
-				'social': '嫉妒',
-				'rich': '贪求',
-				'teacher-child': '玩世',
-				'chosen': '空想'
-			};
-
-			// 角色顺序 - 用于4x4网格边缘位置
-			const charOrder = ['normal', 'genius', 'social', 'rich', 'teacher-child', 'chosen'];
-
-			// 生成单个符文按钮 - 宝石质感
-			const generateRune = (charId, isReversedSide, position, rowIndex) => {
-				const detail = unlockProgress.details.find(d => d.id === charId);
-				const isUnlocked = isReversedSide ? detail?.reversedUnlocked : detail?.normalUnlocked;
-				const icons = isReversedSide ? reversedIcons : normalIcons;
-				const nameMap = isReversedSide ? reversedNameMap : normalNameMap;
-				const icon = icons[charId] || '❓';
-				const shortName = nameMap[charId] || charId;
-				const isSelected = !isTrueNormalMode && selectedCharacter?.id === charId && isReversedMode === isReversedSide;
-				const rowClass = rowIndex < 2 ? 'top-row' : 'bottom-row';
-
-				// ★★★ 移除🔒图标，通关状态通过边框颜色区分（正位蓝/逆位红，由CSS处理）★★★
-				return `
-					<button type="button" class="constellation-rune gem-rune ${isUnlocked ? 'unlocked' : 'locked'} ${isReversedSide ? 'reversed-rune' : 'normal-rune'} ${rowClass} ${isSelected ? 'selected' : ''}"
-						 aria-label="${isReversedSide ? '逆位' : '正位'}${shortName}" aria-pressed="${isSelected}" data-position="${position}"
-						 data-char="${charId}"
-						 data-reversed="${isReversedSide}"
-						 onclick="event.stopPropagation(); selectCharacterFromRune('${charId}', ${isReversedSide})">
-						<span class="gem-glow"></span>
-						<span class="rune-circle">
-							<span class="rune-icon">${icon}</span>
-						</span>
-						<span class="rune-label">${shortName}</span>
-					</button>
-				`;
-			};
-
-			// 4×4网格布局 - 正位在左半边，逆位在右半边，同角色中轴对称，围成一圈
-			const gridHtml = `
-				<div class="constellation-grid-4x4">
-					<!-- 第一行: 正位2个 + 逆位2个 (对称) -->
-					<div class="grid-row row-mixed">
-						${generateRune('normal', false, 0, 0)}
-						${generateRune('genius', false, 1, 0)}
-						${generateRune('genius', true, 2, 0)}
-						${generateRune('normal', true, 3, 0)}
-					</div>
-					<!-- 第二行: 正位1个 + 中心区 + 逆位1个 -->
-					<div class="grid-row row-mixed">
-						${generateRune('social', false, 4, 1)}
-						<div class="center-zone center-top-left" onclick="toggleTrueNormalMode()"></div>
-						<div class="center-zone center-top-right" onclick="toggleTrueNormalMode()"></div>
-						${generateRune('social', true, 7, 1)}
-					</div>
-					<!-- 第三行: 正位1个 + 中心区 + 逆位1个 -->
-					<div class="grid-row row-mixed">
-						${generateRune('rich', false, 8, 2)}
-						<div class="center-zone center-bottom-left" onclick="toggleTrueNormalMode()"></div>
-						<div class="center-zone center-bottom-right" onclick="toggleTrueNormalMode()"></div>
-						${generateRune('rich', true, 11, 2)}
-					</div>
-					<!-- 第四行: 正位2个 + 逆位2个 (对称) -->
-					<div class="grid-row row-mixed">
-						${generateRune('teacher-child', false, 12, 3)}
-						${generateRune('chosen', false, 13, 3)}
-						${generateRune('chosen', true, 14, 3)}
-						${generateRune('teacher-child', true, 15, 3)}
-					</div>
-					<!-- 中心核心按钮 -->
-					<button type="button" class="center-core-overlay" aria-label="真·大多数" aria-pressed="${isTrueNormalMode}" ${trueNormalUnlocked ? '' : 'disabled'} onclick="toggleTrueNormalMode()">
-						<span class="center-core ${trueNormalUnlocked ? 'unlocked' : 'locked'} ${isTrueNormalMode ? 'active' : ''}">
-							<span class="center-glow"></span>
-							<span class="center-icon">${trueNormalUnlocked ? '<span class="gold-icon">👤</span>' : '🔒'}</span>
-							<span class="center-text">${trueNormalUnlocked ? '真·大多数' : totalUnlocked + '/12'}</span>
-						</span>
-					</button>
-				</div>
-			`;
-
-			// 底部进度条（移除正位/逆位按钮）
-			let footerHtml = `
-				<div class="constellation-footer">
-					<div class="progress-row">
-						<div class="progress-bar-mini">
-							<div class="progress-fill-mini" style="width:${progressPercent}%;"></div>
-						</div>
-						<span class="progress-text-mini">${totalUnlocked}/12 解锁</span>
-					</div>
-				</div>
-			`;
-
-			// 整合为双面板布局：选择面板 + 预览面板并排
-			progressContainer.innerHTML = `
-				<div class="constellation-wrapper ${isReversedMode ? 'reversed-mode' : 'normal-mode'}">
-					<div class="constellation-panel constellation-select-panel">
-						<div class="constellation-panel-header">
-							<span>🎴 选择角色</span>
-						</div>
-						<div class="constellation-grid-area">
-							${gridHtml}
-							${footerHtml}
-						</div>
-						<div class="constellation-buttons">
-							<div class="button-row">
-								<button class="btn btn-primary start-btn-small" id="start-btn" disabled>
-									<svg class="control-icon" aria-hidden="true"><use href="#icon-play"/></svg> 我要入学
-								</button>
-								<button class="btn btn-warning start-btn-small" onclick="openLoadModalFromStart()">
-									<svg class="control-icon" aria-hidden="true"><use href="#icon-folder-open"/></svg> 读档
-								</button>
-							</div>
-							<div class="button-row">
-								<button class="btn btn-secondary start-btn-small difficulty-btn" onclick="openDifficultyModal()">
-									<svg class="control-icon" aria-hidden="true"><use href="#icon-settings"/></svg> 难度调整 <span>0</span>
-								</button>
-								<button class="btn start-btn-small special-mode-btn" onclick="openV2Preview()">
-									<svg class="control-icon" aria-hidden="true"><use href="#icon-external"/></svg> 新版 v2.0
-								</button>
-							</div>
-						</div>
-					</div>
-					<div class="constellation-panel constellation-preview-panel">
-						<div class="constellation-panel-header">
-							<span>📋 角色详情</span>
-						</div>
-						<div class="preview-content" id="selected-char-preview">
-							<div class="preview-card-placeholder">
-								<div class="placeholder-icon">❓</div>
-								<div class="placeholder-text">点选角色，查看能力和觉醒。</div>
-							</div>
-						</div>
-					</div>
-				</div>
-			`;
-
-			progressContainer.style.display = 'block';
-
-			// 更新难度按钮显示
-			if (typeof updateDifficultyButton === 'function') {
-				updateDifficultyButton();
-			}
-		}
-			
-			// 渲染角色卡片
-			grid.innerHTML = characters.map(char => {
-				const isTrueNormalAvailable = char.id === 'normal' && !isReversedMode && trueNormalUnlocked;
-				
-				let data, displayIcon, displayName, displayDesc, displayBonus, displayAwaken;
-				let statsCharId = char.id;
-				let statsIsReversed = isReversedMode;
-				
-				if (isTrueNormalAvailable && isTrueNormalMode) {
-					displayIcon = '<span class="gold-icon">👤</span>';
-					displayName = '真·大多数';
-					displayDesc = '经历过所有角色的洗礼，回归本真';
-					displayBonus = '无特殊能力，一切靠自己';
-					displayAwaken = {
-						icon: '✨',
-						name: '往昔荣光',
-						desc: '成就币翻倍'
-					};
-					data = char;
-					statsCharId = 'true-normal';
-					statsIsReversed = false;
-				} else if (isReversedMode && char.reversed) {
-					data = char.reversed;
-					displayIcon = data.icon;
-					displayName = data.name;
-					displayDesc = data.desc;
-					displayBonus = data.bonus;
-					displayAwaken = {
-						icon: data.awakenIcon,
-						name: data.awakenName,
-						desc: data.awakenDesc
-					};
-				} else {
-					data = char;
-					displayIcon = char.icon;
-					displayName = char.name;
-					displayDesc = char.desc;
-					displayBonus = char.bonus;
-					displayAwaken = {
-						icon: char.awakenIcon,
-						name: char.awakenName,
-						desc: char.awakenDesc
-					};
-				}
-				
-				const diffKey = `${statsCharId}_${statsIsReversed ? 'reversed' : 'normal'}`;
-				const diffData = characterDifficultyData[diffKey] || { stars: null, rate: null, total: 0 };
-				
-				// 获取本地最高记录
-				const localRecord = getCharacterLocalRecord(statsCharId, statsIsReversed);
-				const hasLocalRecord = localRecord.maxScore > 0;
-				
-				// 获取全球记录
-				const mode = statsIsReversed ? 'reversed' : 'normal';
-				const globalRecord = globalRecords?.[mode]?.[statsCharId] || {
-					today: { maxScore: 0, maxCitations: 0, maxAchievements: 0, maxDifficulty: 0 },
-					history: { maxScore: 0, maxCitations: 0, maxAchievements: 0, maxDifficulty: 0 }
-				};
-				const hasGlobalRecord = globalRecord.history.maxScore > 0;
-				
-				// 难度显示
-				let starsHtml, badgeHtml, rateText, totalGames;
-				if (statsCharId === 'true-normal') {
-					starsHtml = renderDifficultyStars(12);
-					badgeHtml = '<span class="difficulty-badge legendary">传说</span>';
-					rateText = diffData.rate !== null ? `${(diffData.rate * 100).toFixed(1)}%` : '?';
-					totalGames = diffData.total || 0;
-				} else {
-					starsHtml = renderDifficultyStars(diffData.stars);
-					badgeHtml = getDifficultyBadge(diffData.stars);
-					rateText = diffData.rate !== null ? `${(diffData.rate * 100).toFixed(1)}%` : '?';
-					totalGames = diffData.total || 0;
-				}
-				
-				const cardClass = isReversedMode ? 'character-card reversed-card' : 'character-card';
-				const bonusClass = isReversedMode ? 'background:rgba(231,76,60,0.15);color:#e74c3c;' : '';
-				
-				const trueNormalStyle = (isTrueNormalAvailable && isTrueNormalMode) 
-					? 'background:linear-gradient(135deg,rgba(255,215,0,0.15),rgba(255,140,0,0.15));border-color:rgba(255,140,0,0.5);' 
-					: '';
-				const trueNormalBonusStyle = (isTrueNormalAvailable && isTrueNormalMode)
-					? 'background:linear-gradient(135deg,rgba(255,215,0,0.2),rgba(255,140,0,0.2));color:#d68910;'
-					: bonusClass;
-				
-				const awakenBg = isReversedMode 
-					? 'background:linear-gradient(135deg,rgba(155,89,182,0.15),rgba(231,76,60,0.15));border-color:rgba(231,76,60,0.4);' 
-					: (isTrueNormalAvailable && isTrueNormalMode)
-						? 'background:linear-gradient(135deg,rgba(149,165,166,0.15),rgba(127,140,141,0.15));border-color:rgba(127,140,141,0.4);'
-						: 'background:linear-gradient(135deg,rgba(102,126,234,0.1),rgba(118,75,162,0.1));border-color:rgba(102,126,234,0.3);';
-				const awakenColor = isReversedMode ? '#e74c3c' : (isTrueNormalAvailable && isTrueNormalMode) ? '#7f8c8d' : 'var(--primary-color)';
-
-				let hiddenAwakenHint = '';
-				if (!isReversedMode && char.hiddenAwakenName && !(isTrueNormalAvailable && isTrueNormalMode)) {
-					hiddenAwakenHint = `
-						<div style="margin-top:6px;padding:4px 8px;background:linear-gradient(135deg,rgba(253,203,110,0.15),rgba(243,156,18,0.15));border-radius:6px;border:1px dashed rgba(243,156,18,0.4);">
-							<div style="font-size:0.6rem;color:#d68910;display:flex;align-items:center;gap:4px;">
-								<span>⚙️</span>
-								<span>隐藏觉醒：游戏中特定条件触发</span>
-							</div>
-						</div>
-					`;
-				}
-
-				const metaRecordHtml = `
-					<div class="meta-records" style="margin-top:8px;padding:6px;background:var(--light-bg);border-radius:6px;font-size:0.65rem;">
-						<table style="width:100%;border-collapse:collapse;">
-							<thead>
-								<tr style="font-size:0.65rem;">
-									<th style="text-align:left;padding:2px 4px;font-weight:700;"></th>
-									<th style="text-align:center;padding:2px 4px;font-weight:700;">科研分</th>
-									<th style="text-align:center;padding:2px 4px;font-weight:700;">引用</th>
-									<th style="text-align:center;padding:2px 4px;font-weight:700;">成就</th>
-									<th style="text-align:center;padding:2px 4px;font-weight:700;">难度</th>
-								</tr>
-							</thead>
-							<tbody>
-								<tr>
-									<td style="padding:3px 4px;font-weight:600;">我的最佳</td>
-									<td style="text-align:center;padding:3px 4px;">${hasLocalRecord ? localRecord.maxScore : '-'}</td>
-									<td style="text-align:center;padding:3px 4px;">${hasLocalRecord ? localRecord.maxCitations : '-'}</td>
-									<td style="text-align:center;padding:3px 4px;">${hasLocalRecord ? localRecord.maxAchievements : '-'}</td>
-									<td style="text-align:center;padding:3px 4px;">${hasLocalRecord && localRecord.maxDifficulty ? localRecord.maxDifficulty : '-'}</td>
-								</tr>
-								<tr>
-									<td style="padding:3px 4px;font-weight:600;">今日全球</td>
-									<td style="text-align:center;padding:3px 4px;">${globalRecord.today.maxScore > 0 ? globalRecord.today.maxScore : '-'}</td>
-									<td style="text-align:center;padding:3px 4px;">${globalRecord.today.maxCitations > 0 ? globalRecord.today.maxCitations : '-'}</td>
-									<td style="text-align:center;padding:3px 4px;">${globalRecord.today.maxAchievements > 0 ? globalRecord.today.maxAchievements : '-'}</td>
-									<td style="text-align:center;padding:3px 4px;">${globalRecord.today.maxDifficulty > 0 ? globalRecord.today.maxDifficulty : '-'}</td>
-								</tr>
-								<tr>
-									<td style="padding:3px 4px;font-weight:600;">历史全球</td>
-									<td style="text-align:center;padding:3px 4px;">${hasGlobalRecord ? globalRecord.history.maxScore : '-'}</td>
-									<td style="text-align:center;padding:3px 4px;">${hasGlobalRecord ? globalRecord.history.maxCitations : '-'}</td>
-									<td style="text-align:center;padding:3px 4px;">${hasGlobalRecord ? globalRecord.history.maxAchievements : '-'}</td>
-									<td style="text-align:center;padding:3px 4px;">${hasGlobalRecord && globalRecord.history.maxDifficulty ? globalRecord.history.maxDifficulty : '-'}</td>
-								</tr>
-							</tbody>
-						</table>
-					</div>
-				`;
-
-				const difficultyNote = (statsCharId === 'true-normal') 
-					? '<div style="font-size:0.5rem;color:#9b59b6;margin-top:2px;">⚠️ 固定最高难度</div>' 
-					: '';
-
-				// ★★★ 检查该卡片是否折叠 ★★★
-				const cardKey = `${char.id}_${isReversedMode ? 'reversed' : 'normal'}`;
-				const isCollapsed = cardCollapseStates[cardKey] || false;
-				const collapsedClass = isCollapsed ? 'card-collapsed' : '';
-				const bodyCollapsedClass = isCollapsed ? 'collapsed' : '';
-				const iconRotatedClass = isCollapsed ? 'rotated' : '';
-
-				return `
-				<div class="${cardClass}" data-id="${char.id}" style="${trueNormalStyle}">
-					<!-- 卡片头部 -->
-					<div class="card-header">
-						<div class="header-left">
-							<span style="font-size:1.5rem;">${displayIcon}</span>
-							<span style="font-weight:600;font-size:1rem;">${displayName}</span>
-						</div>
-						<div class="mini-difficulty">
-							<span style="font-size:0.6rem;color:var(--text-secondary);">${diffData.stars !== null ? diffData.stars + '★' : '?'}</span>
-							${badgeHtml}
-						</div>
-					</div>
-
-					<!-- 卡片内容 -->
-					<div class="card-body">
-						<div class="desc">${displayDesc}</div>
-						<div class="bonus" style="${trueNormalBonusStyle}">${displayBonus}</div>
-						<div class="awaken-info" style="margin-top:8px;padding:6px 8px;${awakenBg}border-radius:6px;border:1px dashed;">
-							<div style="font-size:0.65rem;color:${awakenColor};font-weight:600;margin-bottom:2px;">
-								<span style="margin-right:3px;">⚡</span>转博觉醒: ${displayAwaken.icon} ${displayAwaken.name}
-							</div>
-							<div style="font-size:0.6rem;color:var(--text-secondary);">${displayAwaken.desc}</div>
-							${hiddenAwakenHint}
-						</div>
-						${metaRecordHtml}
-						<div class="difficulty-container">
-							<div>
-								<span class="difficulty-label">难度</span>
-								<div class="difficulty-stars">${starsHtml}</div>
-								${difficultyNote}
-							</div>
-							<div style="text-align:right;">
-								${badgeHtml}
-								<div style="font-size:0.55rem;color:var(--text-secondary);margin-top:2px;">
-									博士率:${rateText} (${totalGames}局)
-								</div>
-							</div>
-						</div>
-					</div>
-				</div>
-			`}).join('');
-
-			// ★★★ 为卡片添加点击选择功能 ★★★
-			document.querySelectorAll('.character-card').forEach(card => {
-				card.addEventListener('click', function(e) {
-					selectCharacter(this.dataset.id);
-				});
-			});
-
-			// 异步统计加载也会重绘星盘。保留选角、预览与键盘焦点，避免重复播放翻牌。
-			const startBtn = document.getElementById('start-btn');
-			if (startBtn) {
-				startBtn.disabled = !selectedCharacter;
-				startBtn.addEventListener('click', startGame);
-			}
-			if (selectedCharacter) updateCharacterPreview(selectedCharacter.id, isReversedMode, false, false);
-			if (focusedButton >= 0) {
-				progressContainer.querySelectorAll('button')[focusedButton]?.focus({ preventScroll: true });
+			document.getElementById('player-stats-start').innerHTML = renderPlayerStatsHTML('default');
+			updateStarProgress();
+			updateDifficultyButton();
+			updateRuneSelection();
+			if (!selectedCharacter) {
+				showEmptyRole();
+			} else {
+				// 统计异步到达时保留当前选角、已展开的内容和焦点，不再翻牌。
+				updateCharacterPreview(selectedCharacter.id, isReversedMode, false);
 			}
 		}
 
-		// ==================== 角色卡片折叠状态 ====================
-
-		function getCharacterCardCollapseStates() {
-			try {
-				const saved = localStorage.getItem('graduateSimulator_cardCollapseStates');
-				return saved ? JSON.parse(saved) : {};
-			} catch (e) {
-				return {};
-			}
-		}
-
-		function saveCharacterCardCollapseStates(states) {
-			try {
-				localStorage.setItem('graduateSimulator_cardCollapseStates', JSON.stringify(states));
-			} catch (e) {
-				console.warn('保存卡片折叠状态失败:', e);
-			}
-		}
-
-		function toggleCharacterCard(charId, event) {
-			event.stopPropagation(); // 阻止冒泡，避免触发选择
-			
-			const cardKey = `${charId}_${isReversedMode ? 'reversed' : 'normal'}`;
-			const states = getCharacterCardCollapseStates();
-			
-			states[cardKey] = !states[cardKey];
-			saveCharacterCardCollapseStates(states);
-			
-			// 找到对应卡片并切换状态
-			const card = document.querySelector(`.character-card[data-id="${charId}"]`);
-			if (card) {
-				const body = card.querySelector('.card-body');
-				const icon = card.querySelector('.card-header .collapse-icon');
-				
-				if (states[cardKey]) {
-					card.classList.add('card-collapsed');
-					body.classList.add('collapsed');
-					icon.classList.add('rotated');
-				} else {
-					card.classList.remove('card-collapsed');
-					body.classList.remove('collapsed');
-					icon.classList.remove('rotated');
-				}
-			}
-		}
-
-		// 全部展开/收起角色卡片
-		function toggleAllCharacterCards(collapse) {
-			const states = getCharacterCardCollapseStates();
-			const mode = isReversedMode ? 'reversed' : 'normal';
-			
-			characters.forEach(char => {
-				const cardKey = `${char.id}_${mode}`;
-				states[cardKey] = collapse;
-			});
-			
-			saveCharacterCardCollapseStates(states);
-			renderCharacterGrid();
+		function setRoleGlance(name, side, description, bonus, tone) {
+			const glance = document.querySelector('.role-glance');
+			if (glance.dataset.tone === tone && glance.querySelector('strong')?.textContent === name) return;
+			glance.dataset.tone = tone;
+			glance.innerHTML = `
+				<div><strong>${name}</strong>${side}</div>
+				<p>${description}</p><b>${bonus}</b>`;
 		}
 
 		function toggleTrueNormalMode() {
-			if (!isTrueNormalUnlocked()) return;
-			if (isReversedMode) switchMode(false);
+			if (!isTrueNormalUnlocked()) {
+				document.getElementById('star-guide').showModal();
+				return;
+			}
+			updateRoleSide(false);
 			selectCharacter('normal', true);
 		}
 
 		function selectCharacter(id, trueNormal = false) {
-			selectedCharacter = characters.find(c => c.id === id);
-			if (!selectedCharacter) return;
+			const role = characters.find(c => c.id === id);
+			if (!role) return;
+			selectedCharacter = role;
 			isTrueNormalMode = trueNormal && id === 'normal' && !isReversedMode && isTrueNormalUnlocked();
-			document.querySelectorAll('.character-card').forEach(card => {
-				card.classList.toggle('selected', card.dataset.id === id);
-			});
-			updateRuneSelection(id, isReversedMode);
+			updateRuneSelection();
 			updateCharacterPreview(id, isReversedMode);
-			document.getElementById('start-btn').disabled = false;
 		}
 
 		async function startGame() {

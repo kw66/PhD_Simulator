@@ -11,7 +11,7 @@ async function openPage(width=390,legacy=false){
  await page.route('**/*supabase*',r=>r.request().resourceType()==='script'?r.continue():r.abort());
  if(legacy)await page.route('**/js/systems/review.js*',r=>r.fulfill({contentType:'application/javascript',body:execFileSync(process.env.V1_GIT||'git',['show','e19df7a:js/systems/review.js'],{encoding:'utf8'})}));
  await page.goto(process.env.V1_TEST_URL||'http://127.0.0.1:4320/',{waitUntil:'networkidle'});
- await page.locator('[onclick*="selectCharacterFromRune(\'normal\', false)"]').click();
+ await page.locator('.normal-rune[data-char=normal]').click();
  await page.locator('#start-btn').click();
  await page.locator('.advisor-option').first().waitFor();
  await page.locator('.advisor-option').first().click();

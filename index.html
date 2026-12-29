@@ -9,8 +9,8 @@
     <!-- Supabase SDK -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- Game Styles -->
-    <link rel="stylesheet" href="css/styles.css?v=20261228-color">
-    <link rel="stylesheet" href="css/refinements.css?v=20261229-pressure">
+    <link rel="stylesheet" href="css/styles.css?v=20261229-stars">
+    <link rel="stylesheet" href="css/refinements.css?v=20261229-stars">
     <link rel="icon" href="icons/favicon.ico" sizes="16x16 32x32 48x48">
     <link rel="icon" href="icons/favicon-32x32.png" type="image/png" sizes="32x32">
     <link rel="icon" href="icons/favicon.svg" type="image/svg+xml" sizes="any">
@@ -79,60 +79,65 @@
                 </nav>
             </header>
 
-            <div id="visitor-stats" role="group" aria-label="全站访问与游玩统计">
-                <div>
-                    <span><i class="online-dot" aria-hidden="true"></i>在线峰值 <span id="max-online-value">-</span></span>
-                    <span id="busuanzi_container_site_pv"><svg class="control-icon" aria-hidden="true"><use href="#icon-chart-bar"/></svg>总访问 <span id="busuanzi_value_site_pv">-</span></span>
-                    <span id="busuanzi_container_site_uv"><svg class="control-icon" aria-hidden="true"><use href="#icon-users"/></svg>总访客 <span id="busuanzi_value_site_uv">-</span></span>
-                    <span id="total-games-container"><svg class="control-icon" aria-hidden="true"><use href="#icon-gamepad"/></svg>累计结算 <span id="total-games-value">-</span></span>
+            <!-- 选角、预览和入学按钮在数据更新时常驻，键盘焦点不随统计刷新丢失。 -->
+            <div id="player-stats-start" class="player-stats-section"></div>
+            <div class="collapsible-section" id="character-section">
+                <div id="true-normal-progress" class="constellation-wrapper">
+                    <section class="constellation-panel constellation-select-panel" aria-label="选择角色">
+                        <div class="constellation-panel-header">
+                            <span>🎴 选择角色</span>
+                            <small id="constellation-note" role="status">外圈 12 个位置均可选</small>
+                        </div>
+                        <div class="constellation-grid-area">
+                            <div class="constellation-grid-4x4" role="group" aria-label="正逆位星盘">
+                                <div class="sky-labels" aria-hidden="true"><span>☀ 正位</span><span>☾ 逆位</span></div>
+                                <div class="constellation-orbit" aria-hidden="true"></div>
+                                <button type="button" class="center-core-overlay" aria-haspopup="dialog">
+                                    <span class="center-core locked">
+                                        <span class="center-icon" aria-hidden="true">🔒</span>
+                                        <span class="center-text">0/12</span>
+                                        <span class="center-caption">博士毕业</span>
+                                    </span>
+                                </button>
+                                <span class="eclipse" aria-hidden="true"><i></i><i></i></span>
+                            </div>
+                        </div>
+                        <div class="role-glance" aria-live="polite" aria-atomic="true"></div>
+                        <div class="constellation-buttons">
+                            <button type="button" class="btn btn-primary start-btn-small" id="start-btn" disabled>
+                                <svg class="control-icon" aria-hidden="true"><use href="#icon-play"/></svg> 我要入学
+                            </button>
+                            <button type="button" class="btn start-btn-small" id="role-more" aria-controls="role-details" aria-expanded="false" disabled>
+                                觉醒与战绩 <svg class="control-icon" aria-hidden="true"><use href="#icon-chevron"/></svg>
+                            </button>
+                            <button type="button" class="btn btn-warning start-btn-small" onclick="openLoadModalFromStart()">
+                                <svg class="control-icon" aria-hidden="true"><use href="#icon-folder-open"/></svg> 读档
+                            </button>
+                            <button type="button" class="btn btn-secondary start-btn-small difficulty-btn" onclick="openDifficultyModal()">
+                                <svg class="control-icon" aria-hidden="true"><use href="#icon-settings"/></svg> 难度调整 <span>0</span>
+                            </button>
+                            <button type="button" class="btn start-btn-small special-mode-btn" onclick="openV2Preview()">
+                                <svg class="control-icon" aria-hidden="true"><use href="#icon-external"/></svg> 新版 v2.0
+                            </button>
+                        </div>
+                    </section>
+                    <section class="constellation-panel constellation-preview-panel" id="role-details" aria-label="角色详情">
+                        <div class="constellation-panel-header">
+                            <span>📋 角色详情</span>
+                            <button type="button" id="role-close">收起 <svg class="control-icon" aria-hidden="true"><use href="#icon-chevron"/></svg></button>
+                        </div>
+                        <div class="preview-content" id="selected-char-preview" aria-live="polite"></div>
+                    </section>
                 </div>
-                <div>
-                    <span><i class="online-dot" aria-hidden="true"></i>当前在线 <span id="online-count-value">-</span></span>
-                    <span><svg class="control-icon" aria-hidden="true"><use href="#icon-calendar-alt"/></svg>今日访问 <span id="today-pv-value">-</span></span>
-                    <span><svg class="control-icon" aria-hidden="true"><use href="#icon-users"/></svg>今日访客 <span id="today-uv-value">-</span></span>
-                    <span><svg class="control-icon" aria-hidden="true"><use href="#icon-flag"/></svg>今日开局 <span id="today-games-value">-</span></span>
-                </div>
+                <dialog id="star-guide" aria-labelledby="star-guide-title">
+                    <h2 id="star-guide-title">🔒 星盘中心</h2>
+                    <p id="star-guide-count"></p>
+                    <p>6 个角色各有正位和逆位。用这 12 种身份分别博士毕业，即可解锁中心的隐藏角色。</p>
+                    <p class="star-note">使用诅咒或祝福的对局不计入这项进度。</p>
+                    <form method="dialog"><button type="submit" class="btn btn-primary" autofocus>返回选角</button></form>
+                </dialog>
             </div>
 
-            <!-- 模式切换按钮 -->
-            <div class="mode-toggle-container" style="display:none;">
-                <button class="mode-toggle-btn active" id="normal-mode-btn" onclick="switchMode(false)">
-                    ☀️ 正位
-                </button>
-                <button class="mode-toggle-btn" id="reversed-mode-btn" onclick="switchMode(true)">
-                    🌑 逆位
-                </button>
-            </div>
-
-            <div class="game-intro" id="game-intro">
-                <div class="intro-pair">
-                    <p data-intro="normal">📚 <strong>欢迎来到研究生模拟器！</strong>体验研究生生涯，平衡科研、生活和人际关系，努力发表论文，最终顺利毕业。</p>
-                    <p data-intro="reversed" hidden>🌑 <strong>逆位模式已开启！</strong>每个角色都有独特的逆位效果，规则将被颠覆。</p>
-                </div>
-                <p>🎯 <strong>游戏目标</strong>：入学选导师时查看本局毕业线，硕士3年，转博后从入学起共5年</p>
-                <p>📝 <strong>论文科研分</strong>：<span class="paper-points">C=1分</span>，<span class="paper-points">B=2分</span>，<span class="paper-points">A=4分</span>，<span class="paper-points">子刊=10分</span>，<span class="paper-points">Nature=25分</span></p>
-                <p>📈 <strong>论文槽升级</strong>：发表A类论文后，槽位可升级为期刊槽（可投Nature系列）</p>
-                <p>💡 <strong>游戏提示</strong>：先专注自己的论文，再完成关系网的任务。属性≥6可解锁更多选项</p>
-                <div class="intro-pair">
-                    <p data-intro="normal">⚠️ <strong>注意</strong>：SAN、社交、导师好感和金币别掉到负数，0点还能撑住！</p>
-                    <p data-intro="reversed" hidden>💀 <strong>挑战自我</strong>：逆位角色的转博觉醒效果完全不同，属性变化规则可能被颠覆！</p>
-                </div>
-            </div>
-			
-			<!-- ==================== 5. 修改开始页面HTML结构 ==================== -->
-
-			<!-- 玩家统计显示（选择角色栏之上）-->
-			<div id="player-stats-start" class="player-stats-section"></div>
-
-			<!-- 角色选择区块 -->
-			<div class="collapsible-section" id="character-section">
-				<div id="character-body">
-					<!-- 真·大多数解锁进度容器（包含4×4网格、预览卡牌和按钮）-->
-					<div id="true-normal-progress" style="margin-top:15px;"></div>
-					<div class="character-grid" id="character-grid" style="margin-top:10px;"></div>
-				</div>
-			</div>
-						
 			<!-- ==================== 游戏说明按钮区域 ==================== -->
 			<div class="collapsible-section" id="guide-section" style="margin-top:20px;">
 				<button type="button" aria-controls="guide-body" aria-expanded="false" class="collapsible-header" onclick="toggleStartSection('guide')">
@@ -142,6 +147,20 @@
 					<svg class="control-icon collapse-toggle" id="guide-collapse-icon" aria-hidden="true"><use href="#icon-chevron"/></svg>
 				</button>
 				<div class="collapsible-body" id="guide-body">
+					<div class="game-intro" id="game-intro">
+					    <div class="intro-pair">
+					        <p data-intro="normal">📚 <strong>欢迎来到研究生模拟器！</strong>体验研究生生涯，平衡科研、生活和人际关系，努力发表论文，最终顺利毕业。</p>
+					        <p data-intro="reversed" hidden>🌑 <strong>逆位模式已开启！</strong>每个角色都有独特的逆位效果，规则将被颠覆。</p>
+					    </div>
+					    <p>🎯 <strong>游戏目标</strong>：入学选导师时查看本局毕业线，硕士3年，转博后从入学起共5年</p>
+					    <p>📝 <strong>论文科研分</strong>：<span class="paper-points">C=1分</span>，<span class="paper-points">B=2分</span>，<span class="paper-points">A=4分</span>，<span class="paper-points">子刊=10分</span>，<span class="paper-points">Nature=25分</span></p>
+					    <p>📈 <strong>论文槽升级</strong>：发表A类论文后，槽位可升级为期刊槽（可投Nature系列）</p>
+					    <p>💡 <strong>游戏提示</strong>：先专注自己的论文，再完成关系网的任务。属性≥6可解锁更多选项</p>
+					    <div class="intro-pair">
+					        <p data-intro="normal">⚠️ <strong>注意</strong>：SAN、社交、导师好感和金币别掉到负数，0点还能撑住！</p>
+					        <p data-intro="reversed" hidden>💀 <strong>挑战自我</strong>：逆位角色的转博觉醒效果完全不同，属性变化规则可能被颠覆！</p>
+					    </div>
+					</div>
 					<div class="guide-content">
 						<div class="guide-grid">
 							<button class="guide-btn" data-topic="basics" onclick="showGuide(this.dataset.topic)">
@@ -191,11 +210,25 @@
 			<div class="collapsible-section" id="stats-section" style="margin-top:20px;">
 				<button type="button" aria-controls="stats-body" aria-expanded="false" class="collapsible-header" onclick="toggleStartSection('stats')">
 					<span>
-						<svg class="control-icon" aria-hidden="true"><use href="#icon-chart-bar"/></svg> 结局与成就 · 全球统计
+						<svg class="control-icon" aria-hidden="true"><use href="#icon-chart-bar"/></svg> 全站统计 · 结局与成就
 					</span>
 					<svg class="control-icon collapse-toggle" id="stats-collapse-icon" aria-hidden="true"><use href="#icon-chevron"/></svg>
 				</button>
 				<div class="collapsible-body" id="stats-body">
+					<div id="visitor-stats" role="group" aria-label="全站访问与游玩统计">
+					    <div>
+					        <span><i class="online-dot" aria-hidden="true"></i>在线峰值 <span id="max-online-value">-</span></span>
+					        <span id="busuanzi_container_site_pv"><svg class="control-icon" aria-hidden="true"><use href="#icon-chart-bar"/></svg>总访问 <span id="busuanzi_value_site_pv">-</span></span>
+					        <span id="busuanzi_container_site_uv"><svg class="control-icon" aria-hidden="true"><use href="#icon-users"/></svg>总访客 <span id="busuanzi_value_site_uv">-</span></span>
+					        <span id="total-games-container"><svg class="control-icon" aria-hidden="true"><use href="#icon-gamepad"/></svg>累计结算 <span id="total-games-value">-</span></span>
+					    </div>
+					    <div>
+					        <span><i class="online-dot" aria-hidden="true"></i>当前在线 <span id="online-count-value">-</span></span>
+					        <span><svg class="control-icon" aria-hidden="true"><use href="#icon-calendar-alt"/></svg>今日访问 <span id="today-pv-value">-</span></span>
+					        <span><svg class="control-icon" aria-hidden="true"><use href="#icon-users"/></svg>今日访客 <span id="today-uv-value">-</span></span>
+					        <span><svg class="control-icon" aria-hidden="true"><use href="#icon-flag"/></svg>今日开局 <span id="today-games-value">-</span></span>
+					    </div>
+					</div>
 					<div id="global-stats-content" style="padding:15px;background:var(--light-bg);border-radius:0 0 10px 10px;">
 						<div id="stats-loading" style="text-align:center;color:var(--text-secondary);font-size:0.85rem;">
 							<i class="fas fa-spinner fa-spin"></i> 加载中...
@@ -487,8 +520,8 @@
     <script src="js/ui/uiEffects.js?v=20261228-color"></script>
     <script src="js/config/gameData.js?v=20261228-color"></script>
     <script src="js/core/state.js?v=20261229-pressure"></script>
-    <script src="js/systems/stats.js?v=20261228-color"></script>
-    <script src="js/features/characters.js?v=20261228-color"></script>
+    <script src="js/systems/stats.js?v=20261229-stars"></script>
+    <script src="js/features/characters.js?v=20261229-stars"></script>
     <script src="js/core/attributes.js?v=20261229-pressure"></script>
     <script src="js/ui/updateUI.js?v=20261228-color"></script>
     <script src="js/core/gameLoop.js?v=20261229-pressure"></script>
