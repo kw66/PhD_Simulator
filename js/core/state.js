@@ -7,8 +7,30 @@
 		
 		let isTrueNormalMode = false;  // 是否选择了真·大多数模式
 
+		// 开局、保存和读档共用。成就达成标记与尚未达标的事件进度分开持久化。
+		function getEventProgress(state = {}) {
+			return {
+				coldCount: state.coldCount ?? 0,
+				hospitalCount: state.hospitalCount ?? 0,
+				projectCompletedCount: state.projectCompletedCount ?? 0,
+				pokerWinCount: state.pokerWinCount ?? 0,
+				ktvCount: state.ktvCount ?? 0,
+				terrariaCount: state.terrariaCount ?? 0,
+				magicTowerCount: state.magicTowerCount ?? 0,
+				gradSimCount: state.gradSimCount ?? 0,
+				consecutiveScholarships: state.consecutiveScholarships ?? 0,
+				consecutiveStampGifts: state.consecutiveStampGifts ?? 0,
+				rejectedMentoring: !!state.rejectedMentoring,
+				rejectedReview: !!state.rejectedReview,
+				rejectedProject: !!state.rejectedProject,
+				rebelCycleCount: state.rebelCycleCount ?? 0,
+				ideaStolenCount: state.ideaStolenCount ?? 0
+			};
+		}
+
 		function getInitialState() {
 			return {
+				...getEventProgress(),
 				character: null,
 				characterName: '',
 				degree: 'master',

@@ -88,6 +88,69 @@ test('closing any page preserves previous acceptance/rejection settlement exactl
  await current.close();await old.close();
 });
 
+test('review pressure is passive, announced on every page and charged only once',async t=>{
+ const page=await openPage(320);t.after(()=>page.close());
+ const results=[];
+ for(const [month,parasol,reverse,awake,bad] of [
+  [7,false,false,false,1],[10,false,false,false,1],[10,true,false,false,2],
+  [10,false,true,false,2],[10,false,true,true,3],[7,false,true,true,2],[1,false,false,false,0]
+ ]){
+  await fixture(page);
+  results.push(await page.evaluate(({month,parasol,reverse,awake,bad})=>{
+   Object.assign(gameState,{month,san:5,hasParasol:parasol,isReversed:reverse,reversedAwakened:awake});
+   Object.assign(currentReviewData.extraInfo,{badReviewerCount:bad,hostileCount:Math.min(1,bad),questionsCount:Math.max(0,bad-1)});
+   document.querySelector('#log-content').replaceChildren();
+   const notes=[1,2,3].map(n=>{
+    showReviewResultPage(n);
+    const el=document.querySelector('#modal-buttons .review-pressure');
+    return [el?.textContent.trim()||'',gameState.san];
+   });
+   const settle=modalCallbacks.at(-1);
+   settle();settle();
+   return {bad,notes,san:gameState.san,events:document.querySelector('#log-content').textContent,
+    slide:generateSlide4_Lowlights(),rejected:gameState.totalRejects};
+  },{month,parasol,reverse,awake,bad}));
+ }
+ for(const {bad,notes,san,events,slide,rejected} of results){
+  assert.equal(san,5-bad);
+  assert.equal(rejected,1);
+  assert.equal((events.match(/审稿压力/g)||[]).length,bad?1:0);
+  if(bad) {
+   assert.ok(events.includes('SAN-'+bad));
+   assert.doesNotMatch(slide,/一路顺风/);
+  }
+  assert.equal(slide.includes('恶意小同行 1次'),bad>0);
+  if(bad>1) assert.ok(slide.includes('39问审稿人 '+(bad-1)+'次'));
+  for(const [note,before] of notes){
+   assert.equal(before,5);
+   assert.equal(note.length>0,bad>0);
+   if(bad) assert.ok(note.includes('5 → '+(5-bad)),note);
+  }
+ }
+});
+
+test('pressure at zero permits the acceptance reward, negative SAN ends before rewards and preserves the reason',async t=>{
+ const page=await openPage(390);t.after(()=>page.close());
+ for(const san of [2,1]){
+  await fixture(page,true);
+  await page.evaluate(san=>{
+   Object.assign(gameState,{san,month:10,isReversed:true,reversedAwakened:true});
+   showReviewResultPage(2);
+  },san);
+  const tip=await page.locator('#modal-buttons').innerText();
+  assert.equal(tip.includes('不堪重负'),san===1);
+  await page.getByRole('button',{name:'关闭',exact:true}).click();
+  if(san===2)await page.waitForFunction(()=>window.queueCalls===1);
+  const state=await page.evaluate(()=>[gameState.san,gameState.totalScore,gameState.publishedPapers.length,
+    gameState.maliciousReviewerCount,gameState.thirtyNineQuestionsCount,currentEndingData?.endingType||'',window.queueCalls]);
+  assert.deepEqual(state,san===2?[2,1,1,1,1,'',1]:[-1,0,0,1,1,'burnout',0]);
+  if(san===1) {
+   assert.match(await page.locator('#modal-content').innerText(),/审稿压力[\s\S]*SAN-2/);
+   assert.doesNotMatch(await page.evaluate(()=>generateSlide4_Lowlights()),/一路顺风/);
+  }
+ }
+});
+
 test('missing statistics and long titles remain readable',async()=>{
  const page=await openPage(320);await fixture(page,false,false);
  await page.evaluate(()=>{currentReviewData.paper.title='VeryLongPaperTitle'.repeat(12);showReviewResultPage(2);});

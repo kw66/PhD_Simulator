@@ -238,6 +238,8 @@
 					<tr><td>GPT审稿人</td><td class="guide-value">20%</td><td>随机权重评审</td></tr>
 					<tr><td>39问题审稿人</td><td class="guide-value">10%</td><td>只看最低分(×3)，<span class="guide-unit">SAN-1</span></td></tr>
 				</table>
+				<p>审稿压力属于被动消耗。每位恶意小同行或39问审稿人固定扣1点SAN，多人叠加，不受季节、遮阳伞或怠惰倍率影响。</p>
+				<p>关闭任一结果页时先扣压力，再结算录用或拒稿。SAN降到0仍可继续，降到负数会直接触发「不堪重负」，本次录用不入账。</p>
 			</section>
 			
 			<section>

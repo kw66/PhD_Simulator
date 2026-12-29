@@ -1044,6 +1044,21 @@
 			}
 		}
 
+		// 从本局层数补齐旧档缺失的硕博月扣值。转博时只切换档位，不再应用开局效果。
+		function getMonthlyCurseCosts(state) {
+			const curses = state.activeCurses || {};
+			const drain = CURSES.mental_drain.effect;
+			const expense = CURSES.spending_trap.effect;
+			const sanLayers = curses.mental_drain || 0;
+			const goldLayers = curses.spending_trap || 0;
+			return {
+				monthlySanDrainMaster: state.monthlySanDrainMaster ?? sanLayers * drain.monthlySanDrainMaster,
+				monthlySanDrainPhd: state.monthlySanDrainPhd ?? sanLayers * drain.monthlySanDrainPhd,
+				monthlyExpenseMaster: state.monthlyExpenseMaster ?? goldLayers * expense.monthlyExpenseMaster,
+				monthlyExpensePhd: state.monthlyExpensePhd ?? goldLayers * expense.monthlyExpensePhd
+			};
+		}
+
 		// 旧存档只记了诅咒层数。还原本局的百分比，不读取首页设置，也不重放开局效果。
 		function getRequirementPercents(state = gameState) {
 			const curses = state.activeCurses || {};

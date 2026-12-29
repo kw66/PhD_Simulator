@@ -447,7 +447,10 @@
 				paperSlotsUnlocked: gameState.paperSlotsUnlocked || gameState.paperSlots || 1,
 				relationshipSlotsUnlocked: gameState.relationshipSlotsUnlocked || 2,
 				// ★★★ 新增：生涯里程碑和统计数据 ★★★
-				careerMilestones: gameState.careerMilestones || [],
+				...getEventProgress(gameState),
+				careerMilestones: [...(gameState.careerMilestones || [])],
+				citation100Month: gameState.citation100Month || 0,
+				citation1000Month: gameState.citation1000Month || 0,
 				peakStats: gameState.peakStats || null,
 				totalSubmissions: gameState.totalSubmissions || 0,
 				totalAccepts: gameState.totalAccepts || 0,
@@ -461,8 +464,7 @@
 				socialDecayPeriod: gameState.socialDecayPeriod || 0,
 				favorDecay: gameState.favorDecay || 0,
 				favorDecayPeriod: gameState.favorDecayPeriod || 0,
-				monthlySanDrain: gameState.monthlySanDrain || 0,
-				monthlyExpenseBonus: gameState.monthlyExpenseBonus || 0,
+				...getMonthlyCurseCosts(gameState),
 				phdRequirementBonus: gameState.phdRequirementBonus || 0,
 				graduationRequirementBonus: gameState.graduationRequirementBonus || 0,
 				...getRequirementPercents(),
@@ -718,7 +720,30 @@
 			);
 		}
 
-		// 通用的从存档数据加载游戏（复用逻辑）
+		// 旧档可能因多次续玩反复写入同一引用高光。按时间保留第一条，不合并可重复的事件。
+		function readCareerProgress(save) {
+			const careerMilestones = [];
+			const seen = new Set();
+			const progress = {
+				careerMilestones,
+				citation100Month: save.citation100Month || 0,
+				citation1000Month: save.citation1000Month || 0
+			};
+			for (const entry of save.careerMilestones || []) {
+				const type = entry.type === 'citations_100' ? 'citation_100'
+					: entry.type === 'citations_1000' ? 'citation_1000' : entry.type;
+				if (type === 'citation_100' || type === 'citation_1000') {
+					if (seen.has(type)) continue;
+					seen.add(type);
+					const field = type === 'citation_100' ? 'citation100Month' : 'citation1000Month';
+					progress[field] = entry.month ?? progress[field];
+				}
+				careerMilestones.push({...entry, type});
+			}
+			return progress;
+		}
+
+		// 手动和自动存档共用同一条恢复路径。
 		function loadGameFromSave(save, manualSlot = null) {
 			currentEndingData = null;
 			// ★★★ 修复：防御性检查shopItems是否存在 ★★★
@@ -937,7 +962,8 @@
 				paperSlotsUnlocked: save.paperSlotsUnlocked || save.paperSlots || 1,
 				relationshipSlotsUnlocked: save.relationshipSlotsUnlocked || 2,
 				// ★★★ 新增：生涯里程碑和统计数据恢复 ★★★
-				careerMilestones: save.careerMilestones || [],
+				...getEventProgress(save),
+				...readCareerProgress(save),
 				peakStats: save.peakStats || null,
 				totalSubmissions: save.totalSubmissions || 0,
 				totalAccepts: save.totalAccepts || 0,
@@ -977,8 +1003,7 @@
 			gameState.socialDecayPeriod = save.socialDecayPeriod || 0;
 			gameState.favorDecay = save.favorDecay || 0;
 			gameState.favorDecayPeriod = save.favorDecayPeriod || 0;
-			gameState.monthlySanDrain = save.monthlySanDrain || 0;
-			gameState.monthlyExpenseBonus = save.monthlyExpenseBonus || 0;
+			Object.assign(gameState, getMonthlyCurseCosts(save));
 			gameState.phdRequirementBonus = save.phdRequirementBonus || 0;
 			gameState.graduationRequirementBonus = save.graduationRequirementBonus || 0;
 			Object.assign(gameState, getRequirementPercents(save));
@@ -1021,8 +1046,8 @@
 			gameState.yearEndSummaryTriggeredThisYear = save.yearEndSummaryTriggeredThisYear || 0;
 			gameState.bikeSanMaxGained = save.bikeSanMaxGained || 0;
 			gameState.submissionHistory = save.submissionHistory ? [...save.submissionHistory] : [];
-			gameState.maliciousReviewerCount = save.maliciousReviewerCount || 0;
-			gameState.thirtyNineQuestionsCount = save.thirtyNineQuestionsCount || 0;
+			gameState.maliciousReviewerCount = save.maliciousReviewerCount ?? save.hostileReviewerCount ?? 0;
+			gameState.thirtyNineQuestionsCount = save.thirtyNineQuestionsCount ?? save.questionsReviewerCount ?? 0;
 			gameState.gamePlayCount = save.gamePlayCount || 0;
 			gameState.scholarshipCount = save.scholarshipCount || 0;
 			gameState.serverCrashCount = save.serverCrashCount || 0;

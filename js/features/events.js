@@ -933,6 +933,7 @@
                 { text: `学术交流（${exchangeText}）`, class: 'btn-primary', action: () => {
                     closeModal();
 					if (gameState.social < 6) {
+						gameState.ideaStolenCount = (gameState.ideaStolenCount || 0) + 1;
 						gameState.buffs.temporary.push({ type: 'idea_bonus', name: '下次想idea分数+5', value: 5, permanent: false });
 						gameState.buffs.temporary.push({ type: 'idea_stolen', name: '下次想idea首次生成分÷2', value: 0.5, multiply: true, permanent: false });
 						addLog('随机事件', '同级找你合作论文 - 学术交流', '【社交<6】被同级窃取合作的idea，临时buff-下次想idea分数+5，临时debuff-下次想idea首次生成分÷2');
@@ -1267,7 +1268,7 @@
 					const actualSanCost = Math.abs(getActualSanChange(-baseSanCost));
 					const sanText = (gameState.isReversed && gameState.character === 'normal')
 						? `SAN值-${actualSanCost}（怠惰×${gameState.reversedAwakened ? 3 : 2}）`
-						: `SAN值-${baseSanCost}`;
+						: `SAN值-${actualSanCost}`;
 					addLog('随机事件', '玩游戏放松 - 玩泰拉瑞亚', `你和同学废寝忘食的联机，${sanText}，社交能力+1`);
 					closeModal();
 					changeSocial(1);
@@ -1284,7 +1285,7 @@
 					const actualSanCost = Math.abs(getActualSanChange(-baseSanCost));
 					const sanText = (gameState.isReversed && gameState.character === 'normal')
 						? `SAN值-${actualSanCost}（怠惰×${gameState.reversedAwakened ? 3 : 2}）`
-						: `SAN值-${baseSanCost}`;
+						: `SAN值-${actualSanCost}`;
 					addLog('随机事件', '玩游戏放松 - 玩魔塔50层', `你绞尽脑汁终于击败了骑士队长，${sanText}，科研能力+1`);
 					closeModal();
 					changeResearch(1);
@@ -1306,7 +1307,7 @@
 					const actualSanCost = Math.abs(getActualSanChange(-baseSanCost));
 					const sanText = (gameState.isReversed && gameState.character === 'normal')
 						? `SAN值-${actualSanCost}（怠惰×${gameState.reversedAwakened ? 3 : 2}）`
-						: `SAN值-${baseSanCost}`;
+						: `SAN值-${actualSanCost}`;
 					addLog('随机事件', '玩游戏放松 - 玩王者荣耀', `成为小代，${sanText}，金币+2`);
 					closeModal();
 					changeSan(-baseSanCost);

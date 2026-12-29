@@ -1021,6 +1021,24 @@
 					{ text: '关闭', class: 'btn-primary review-nav', action: closeReview }
 				]);
 			}
+
+			// 三页共用同一个提示，翻页不扣费。放在滚动区外，关闭前始终可见。
+			const cost = extraInfo.badReviewerCount;
+			if (cost > 0) {
+				const remaining = gameState.san - cost;
+				const note = document.createElement('div');
+				note.id = 'review-pressure';
+				note.className = 'review-pressure' + (remaining < 0 ? ' is-fatal' : '');
+				note.textContent = `审稿压力 · ${cost}人　SAN ${gameState.san} → ${remaining}`;
+				if (remaining < 0) {
+					const warning = document.createElement('strong');
+					warning.textContent = '关闭后将触发「不堪重负」' + (accepted ? '，录用不入账' : '');
+					note.append(warning);
+				}
+				const footer = document.getElementById('modal-buttons');
+				footer.lastElementChild.setAttribute('aria-describedby', note.id);
+				footer.prepend(note);
+			}
 		}
 
 		/*** 关闭任一结果页时结算一次，翻页不改变游戏状态。 */
@@ -1028,22 +1046,18 @@
 			if (!currentReviewData || currentReviewData !== reviewData) return;
 			const { paper, grade, acceptType, accepted, slot, totalReviewScore, extraInfo } = reviewData;
 			currentReviewData = null;
-			// 恶意审稿人惩罚
-			if (extraInfo.badReviewerCount > 0) {
-				const sanLoss = extraInfo.badReviewerCount;
-				if (!changeSan(-sanLoss)) {
-					currentReviewData = null;
-					return;
-				}
-				addLog('审稿压力', `${extraInfo.badReviewerCount}个刁难审稿人`, `SAN-${sanLoss}`);
-			}
-
-			// ★★★ 新增：记录恶意审稿人和39个问题审稿人统计 ★★★
+			// 先记录已遇到的审稿人和实际压力，确保致死时结局和生涯回顾也能说明原因。
 			if (extraInfo.hostileCount > 0) {
 				gameState.maliciousReviewerCount = (gameState.maliciousReviewerCount || 0) + extraInfo.hostileCount;
 			}
 			if (extraInfo.questionsCount > 0) {
 				gameState.thirtyNineQuestionsCount = (gameState.thirtyNineQuestionsCount || 0) + extraInfo.questionsCount;
+			}
+
+			const sanLoss = extraInfo.badReviewerCount;
+			if (sanLoss > 0) {
+				addLog('审稿压力', `${sanLoss}个刁难审稿人`, `SAN-${sanLoss}`);
+				if (!changeSan(-sanLoss, { passive: true })) return;
 			}
 
 			if (accepted) {

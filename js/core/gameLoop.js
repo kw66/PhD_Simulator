@@ -365,7 +365,7 @@
 				// ★★★ 修改：引用加成 = 关系网中师弟师妹数量 × 3 × buff数量 ★★★
 				const juniorCount = (gameState.relationships || []).filter(r => r.type === 'junior').length;
 				const citationBonus = juniorCount * 3 * mentorshipBuffs.length;
-				gameState.totalCitations += citationBonus;
+				addTotalCitations(citationBonus);
 				if (citationBonus > 0 && gameState.publishedPapers.length > 0) {
 					gameState.publishedPapers.forEach(paper => {
 						paper.citations += Math.floor(citationBonus / gameState.publishedPapers.length);
@@ -949,6 +949,20 @@
 			return impactFactor;
 		}
 
+		// 指导同门和论文自然增长都可能跨过门槛。只记首次跨越，续档不补造日期。
+		function addTotalCitations(gain) {
+			const previous = gameState.totalCitations;
+			gameState.totalCitations += gain;
+			if (previous < 100 && gameState.totalCitations >= 100 && !gameState.citation100Month) {
+				gameState.citation100Month = gameState.totalMonths;
+				addCareerMilestone('citation_100', '总引用突破100', '论文开始被同行认可');
+			}
+			if (previous < 1000 && gameState.totalCitations >= 1000 && !gameState.citation1000Month) {
+				gameState.citation1000Month = gameState.totalMonths;
+				addCareerMilestone('citation_1000', '总引用突破1000', '成为领域内的知名学者');
+			}
+		}
+
 		function updateCitations() {
 			gameState.publishedPapers.forEach(paper => {
 				paper.monthsSincePublish = (paper.monthsSincePublish || 0) + 1;
@@ -1022,17 +1036,7 @@
 				// 增加引用
 				if (actualGain > 0) {
 					paper.citations += actualGain;
-					gameState.totalCitations += actualGain;
-
-					// ★★★ 新增：检查引用里程碑 ★★★
-					if (!gameState.citation100Month && gameState.totalCitations >= 100) {
-						gameState.citation100Month = gameState.totalMonths;
-						addCareerMilestone('citation_100', '总引用突破100', `论文开始被同行认可`);
-					}
-					if (!gameState.citation1000Month && gameState.totalCitations >= 1000) {
-						gameState.citation1000Month = gameState.totalMonths;
-						addCareerMilestone('citation_1000', '总引用突破1000', `成为领域内的知名学者`);
-					}
+					addTotalCitations(actualGain);
 
 					// ★★★ 新增：大牛联培科研上限随引用增长 ★★★
 					if (gameState.bigBullCooperation) {

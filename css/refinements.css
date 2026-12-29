@@ -161,6 +161,19 @@ button:focus-visible, [tabindex="0"]:focus-visible {
 #modal-buttons .btn:enabled:active, #modal .option-row:enabled:active { transform: scale(.978); }
 #modal-buttons .btn:hover:enabled { filter: brightness(.96); box-shadow: inset 0 0 0 1px #1d50b326; }
 #modal-buttons > .review-nav { min-width: 0; padding-inline: 6px; font-size: .81rem; white-space: nowrap; }
+#modal-buttons .review-pressure {
+    flex: 1 0 100%;
+    padding: 7px 6px;
+    border-radius: 8px;
+    text-align: center;
+    font-size: .81rem;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    color: #624295;
+    background: #f4efff;
+}
+#modal-buttons .review-pressure.is-fatal { color: #9b2338; background: #ffedf0; }
+#modal-buttons .review-pressure strong { display: block; }
 #modal-buttons .btn:disabled, #modal .shop-item-action button:disabled {
     opacity: 1;
     color: #65758e;

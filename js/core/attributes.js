@@ -1,69 +1,29 @@
 ﻿        // ==================== 通用属性修改函数（支持逆位）====================
-        // 计算实际SAN变化值（考虑怠惰之大多数的翻倍效果和季节buff）
-        function getActualSanChange(delta) {
-            if (delta < 0) {
-                // 怠惰之大多数效果
-                if (gameState.isReversed && gameState.character === 'normal') {
-                    const multiplier = gameState.reversedAwakened ? 3 : 2;
-                    delta = delta * multiplier;
-                }
-                // ★★★ 新增：季节buff（对扣SAN操作生效）★★★
-                const seasonMod = getSeasonSanModifier();
-                if (seasonMod !== 0) {
-                    delta = delta + seasonMod;  // 春季-1（减少扣除），夏季+1（增加扣除）
-                    if (delta > 0) delta = 0;  // 最低扣0
-                }
-            }
-            return delta;
+        function activeSanMultiplier() {
+            if (!gameState.isReversed || gameState.character !== 'normal') return 1;
+            return gameState.reversedAwakened ? 3 : 2;
         }
 
-        // ★★★ 新增：生成SAN消耗的详细说明文本 ★★★
+        // 只有主动消耗先乘怠惰倍率、再做季节修正。恢复和被动扣除按原值结算。
+        function getActualSanChange(delta, { passive = false } = {}) {
+            if (delta >= 0 || passive) return delta;
+            return Math.min(0, delta * activeSanMultiplier() + getSeasonSanModifier());
+        }
+
         function getSanCostExplanation(baseCost) {
-            const seasonMod = getSeasonSanModifier();
-            const season = getCurrentSeason();
-            const seasonNames = { spring: '春', summer: '夏', autumn: '秋', winter: '冬' };
-            const seasonName = seasonNames[season] || '';
-
+            const multiplier = activeSanMultiplier();
+            const actualCost = Math.abs(getActualSanChange(-baseCost));
+            const adjustment = actualCost - baseCost * multiplier;
             let explanation = `基础${baseCost}`;
-            let currentCost = -baseCost;  // 负数表示消耗
-
-            // 怠惰效果
-            if (gameState.isReversed && gameState.character === 'normal') {
-                const multiplier = gameState.reversedAwakened ? 3 : 2;
-                currentCost = currentCost * multiplier;
-                explanation += ` ×${multiplier}(怠惰)`;
+            if (multiplier > 1) explanation += ` ×${multiplier}(怠惰)`;
+            if (adjustment) {
+                explanation += ` ${adjustment > 0 ? '+' : ''}${adjustment}(${getCurrentSeason().name})`;
             }
-
-            // 季节效果
-            if (seasonMod !== 0) {
-                currentCost = currentCost + seasonMod;
-                if (currentCost > 0) currentCost = 0;
-                if (seasonMod < 0) {
-                    explanation += ` ${seasonMod}(${seasonName}季)`;
-                } else {
-                    explanation += ` +${seasonMod}(${seasonName}季)`;
-                }
-            }
-
-            const actualCost = Math.abs(currentCost);
             return { actualCost, explanation };
         }
 
-        function changeSan(delta) {
-            if (delta < 0) {
-                // 怠惰之大多数效果
-                if (gameState.isReversed && gameState.character === 'normal') {
-                    const multiplier = gameState.reversedAwakened ? 3 : 2;
-                    delta = delta * multiplier;
-                }
-                // ★★★ 新增：季节buff（对扣SAN操作生效）★★★
-                const seasonMod = getSeasonSanModifier();
-                if (seasonMod !== 0) {
-                    delta = delta + seasonMod;  // 春季-1（减少扣除），夏季+1（增加扣除）
-                    if (delta > 0) delta = 0;  // 最低扣0
-                }
-            }
-
+        function changeSan(delta, options) {
+            delta = getActualSanChange(delta, options);
             if (delta > 0) {
                 gameState.san = Math.min(gameState.sanMax, gameState.san + delta);
             } else {
@@ -320,21 +280,7 @@
             if (changes.sanMax) gameState.sanMax += changes.sanMax;
             
             if (changes.san) {
-                let sanDelta = changes.san;
-                if (gameState.isReversed && gameState.character === 'normal' && sanDelta < 0) {
-                    const multiplier = gameState.reversedAwakened ? 3 : 2;
-                    sanDelta = sanDelta * multiplier;
-                }
-
-                // ★★★ 修复：应用季节buff（对扣SAN操作生效）★★★
-                if (sanDelta < 0) {
-                    const seasonMod = getSeasonSanModifier();
-                    if (seasonMod !== 0) {
-                        sanDelta = sanDelta + seasonMod;  // 春季-1（减少扣除），夏季+1（增加扣除）
-                        if (sanDelta > 0) sanDelta = 0;   // 最低扣0
-                    }
-                }
-
+                const sanDelta = getActualSanChange(changes.san);
                 if (sanDelta > 0) {
                     gameState.san = Math.min(gameState.sanMax, gameState.san + sanDelta);
                 } else {

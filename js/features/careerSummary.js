@@ -415,6 +415,15 @@
 		// 卡片4：至暗时刻
 		function generateSlide4_Lowlights() {
 			const lowlights = getLowlightMilestones();
+			const incidents = [
+				['😈', '遇到恶意小同行', gameState.maliciousReviewerCount],
+				['❓', '遇到39问审稿人', gameState.thirtyNineQuestionsCount],
+				['🤧', '感冒', gameState.coldCount],
+				['💥', '服务器崩溃', gameState.serverCrashCount],
+				['💾', '数据丢失', gameState.dataLossCount],
+				['🦊', 'idea被偷', gameState.ideaStolenCount]
+			].filter(([, , count]) => count > 0);
+			const smoothRun = !incidents.length && !gameState.totalRejects && !(gameState.peakStats?.minSan < 0);
 
 			return `
 				<div class="slide-content lowlights-slide">
@@ -435,7 +444,7 @@
 									</div>
 								`).join('')}
 							</div>
-						` : `
+						` : !smoothRun ? '' : `
 							<div class="empty-message animate-fade-up">
 								<div class="empty-icon">🍀</div>
 								<div class="empty-text">一路顺风</div>
@@ -457,42 +466,12 @@
 							` : ''}
 						</div>
 						<div class="lowlight-extra animate-fade-up delay-3">
-							${(gameState.hostileReviewerCount || 0) > 0 ? `
+							${incidents.map(([icon, label, count]) => `
 								<div class="lowlight-extra-item">
-									<span class="lowlight-extra-icon">😈</span>
-									<span>遇到恶意小同行 ${gameState.hostileReviewerCount}次</span>
+									<span class="lowlight-extra-icon">${icon}</span>
+									<span>${label} ${count}次</span>
 								</div>
-							` : ''}
-							${(gameState.questionsReviewerCount || 0) > 0 ? `
-								<div class="lowlight-extra-item">
-									<span class="lowlight-extra-icon">❓</span>
-									<span>遇到39问审稿人 ${gameState.questionsReviewerCount}次</span>
-								</div>
-							` : ''}
-							${(gameState.coldCount || 0) > 0 ? `
-								<div class="lowlight-extra-item">
-									<span class="lowlight-extra-icon">🤧</span>
-									<span>感冒 ${gameState.coldCount}次</span>
-								</div>
-							` : ''}
-							${(gameState.serverCrashCount || 0) > 0 ? `
-								<div class="lowlight-extra-item">
-									<span class="lowlight-extra-icon">💥</span>
-									<span>服务器崩溃 ${gameState.serverCrashCount}次</span>
-								</div>
-							` : ''}
-							${(gameState.dataLossCount || 0) > 0 ? `
-								<div class="lowlight-extra-item">
-									<span class="lowlight-extra-icon">💾</span>
-									<span>数据丢失 ${gameState.dataLossCount}次</span>
-								</div>
-							` : ''}
-							${(gameState.ideaStolenCount || 0) > 0 ? `
-								<div class="lowlight-extra-item">
-									<span class="lowlight-extra-icon">🦊</span>
-									<span>idea被偷 ${gameState.ideaStolenCount}次</span>
-								</div>
-							` : ''}
+							`).join('')}
 						</div>
 						<div class="encouragement animate-fade-up delay-4">
 							<div class="encourage-text">"低谷是为了让你更好地起跳"</div>
@@ -1250,7 +1229,7 @@
 
 		function getHighlightMilestones() {
 			const milestones = gameState.careerMilestones || [];
-			const highlightTypes = ['first_accept', 'first_A', 'first_oral', 'first_best_paper', 'first_A_best_paper', 'first_nature', 'first_nature_sub', 'phd_convert', 'lover', 'awaken', 'scholarship', 'citations_100', 'citations_1000'];
+			const highlightTypes = ['first_accept', 'first_A', 'first_oral', 'first_best_paper', 'first_A_best_paper', 'first_nature', 'first_nature_sub', 'phd_convert', 'lover', 'awaken', 'scholarship', 'citation_100', 'citation_1000'];
 			return milestones.filter(m => highlightTypes.includes(m.type));
 		}
 
