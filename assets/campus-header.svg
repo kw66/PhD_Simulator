@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850 112" fill="none">
+  <defs>
+    <linearGradient id="facade" x2="0" y2="1">
+      <stop stop-color="#eaf5ff"/><stop offset="1" stop-color="#c1dcff"/>
+    </linearGradient>
+    <g id="tree">
+      <path d="M1 31V19" stroke="#5996b3" stroke-width="2"/>
+      <path d="M0 26C-18 25-7 0 0 0s18 26 0 26" fill="currentColor"/>
+      <path d="M0 26V10m0 10-4-5m4 2 3-4" stroke="#fff" stroke-opacity=".62" stroke-linecap="round"/>
+    </g>
+    <g id="arch" fill="#8cb9ec">
+      <path d="M0 24V6a6 6 0 0 1 12 0v18Z"/>
+      <path d="M6 0v24M0 8h12" stroke="#deedff" stroke-width="1.5"/>
+    </g>
+    <g id="building" fill="url(#facade)" stroke="#94bbeb" stroke-width="1.4">
+      <path d="M0 30V0h89v30"/>
+      <path d="M-2 0h93l-5-6H4z" fill="#9ec6f6"/>
+      <path d="M6 7h78M6 19h78" stroke-width="7" stroke-dasharray="7 7"/>
+    </g>
+    <path id="cloud" d="M0 10Q3 2 14 5 23-7 35 5 48 4 52 10Z" fill="#fff"/>
+    <path id="bird" d="M0 0q6 0 8 5 3-5 8-5" stroke="#82afe7" stroke-linecap="round" stroke-width="1.8"/>
+  </defs>
+  <use href="#cloud" x="23" y="26"/><use href="#cloud" x="148" y="50"/>
+  <use href="#cloud" x="725" y="32"/><use href="#cloud" x="812" y="13"/>
+  <use href="#bird" x="142" y="27"/><use href="#bird" transform="translate(165 19) scale(.65)"/>
+  <use href="#bird" x="681" y="25"/><use href="#bird" transform="translate(669 36) scale(.65)"/>
+  <circle cx="723" cy="41" r="17" fill="#ffde8d"/>
+  <path fill="#d5e9ff" d="M0 62q30-11 61 4 53-21 131 16l70 20H0m850-49q-40-7-81 18-56-18-103 4l-90 27h274"/>
+  <path fill="#b5daf4" d="M0 87q27-28 88-6 32-21 72-2 25-9 53 22H0m850-29q-30-9-74 10-32-18-66 1-42-13-68 18h208"/>
+  <use href="#building" x="-21" y="72"/><use href="#building" x="98" y="72"/>
+  <path d="M44 100V65l38-18 38 18v35" fill="url(#facade)" stroke="#88b4e9" stroke-width="2"/>
+  <path d="M38 66 82 44l44 22Z" fill="#e8f5ff" stroke="#6b9edd" stroke-width="2"/>
+  <path d="m54 62 28-13 28 13" fill="#accdfa"/>
+  <circle cx="82" cy="57" r="3.5" fill="#fff4cf"/>
+  <path d="M43 70h78M40 97h84m-87 4h89" stroke="#80abe1" stroke-width="2"/>
+  <path d="M50 72v23m11-23v23m42-23v23m11-23v23" stroke="#91b8e8" stroke-width="4"/>
+  <use href="#arch" x="69" y="73"/><use href="#arch" x="83" y="73"/>
+  <use href="#building" x="684" y="72"/><use href="#building" transform="translate(784 61) scale(1 1.4)"/>
+  <path d="M752 102V48h44v54" fill="url(#facade)" stroke="#88b4e9" stroke-width="2"/>
+  <path d="M751 49h46l-4-6h-38zM757 43a17 17 0 0 1 34 0" fill="#8ebaea" stroke="#6498d6" stroke-width="1.5"/>
+  <path d="M766 43q1-13 8-17 7 4 8 17m-8-17V15" stroke="#6597d5" stroke-width="1.5"/>
+  <path fill="#edad52" d="M775 15v8l14-4Z"/>
+  <circle cx="774" cy="62" r="10" fill="#fff9e7" stroke="#739fd8" stroke-width="2"/>
+  <path d="M774 55v7l6 3" stroke="#598bc5" stroke-linecap="round" stroke-width="1.8"/>
+  <path d="M751 75h46" stroke="#89afe1" stroke-width="2"/>
+  <use href="#arch" x="760" y="78"/><use href="#arch" x="776" y="78"/>
+  <g color="#70c6c7">
+    <use href="#tree" transform="translate(9 57) scale(1.6)"/><use href="#tree" x="134" y="74"/>
+    <use href="#tree" x="710" y="74"/><use href="#tree" transform="translate(823 53) scale(1.7)"/>
+  </g>
+  <g color="#90bfed">
+    <use href="#tree" transform="translate(24 66) scale(1.25)"/><use href="#tree" transform="translate(152 61) scale(1.5)"/>
+    <use href="#tree" transform="translate(695 65) scale(1.35)"/><use href="#tree" x="806" y="73"/>
+  </g>
+  <path d="M0 97q22-9 52 4l115 1q27-14 66 5l-233 5m850-20q-36-3-48 8l-99 2q-34-18-81 6h228" fill="#a2cdf4"/>
+</svg>

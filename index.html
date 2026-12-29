@@ -10,7 +10,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- Game Styles -->
     <link rel="stylesheet" href="css/styles.css?v=20261228-color">
-    <link rel="stylesheet" href="css/refinements.css?v=20261228-color">
+    <link rel="stylesheet" href="css/refinements.css?v=20261229-campus2">
     <link rel="icon" href="icons/favicon.ico" sizes="16x16 32x32 48x48">
     <link rel="icon" href="icons/favicon-32x32.png" type="image/png" sizes="32x32">
     <link rel="icon" href="icons/favicon.svg" type="image/svg+xml" sizes="any">
@@ -56,46 +56,44 @@
     <!-- 开始界面 -->
     <div id="start-screen">
         <div class="start-container">
-			<h1 class="game-title"><span style="filter:grayscale(100%);">🎓</span> 研究生模拟器 v1.0</h1>
-			<p class="game-author" style="display:flex;flex-wrap:wrap;justify-content:center;gap:5px 1.25em;">
-				<span>作者：<a href="https://xhslink.com/m/A2DFslJF4mb" target="_blank" style="color:var(--primary-color);text-decoration:none;">落星峦</a> &nbsp;|&nbsp; <a class="game-note" href="https://kw66.github.io/games/xhs/#v1" target="_blank" rel="noopener noreferrer" style="color:var(--primary-color);text-decoration:none;">小红书交流帖</a></span>
-				<span>项目：<a href="https://github.com/kw66/PhD_Simulator" target="_blank" style="color:var(--primary-color);text-decoration:none;">GitHub</a> &nbsp;|&nbsp; <a href="https://kw66.github.io/games/" target="_blank" style="color:var(--primary-color);text-decoration:none;">作者游戏合集</a></span>
-			</p>
+            <header class="campus-header">
+                <h1 class="game-title">
+                    <svg class="title-cap" viewBox="0 0 60 52" aria-hidden="true">
+                        <path fill="#164696" d="M12 23v14q18 14 36 0V23z"/>
+                        <path fill="#2777dd" d="M12 23v11q18 10 36 0V23z"/>
+                        <path fill="#133774" d="M2 17v3l28 14 28-14v-3z"/>
+                        <path fill="#215dcc" d="M2 17 30 4l28 13-28 14Z"/>
+                        <path fill="#4695ff" d="M2 17 30 4l28 13-28-9z"/>
+                        <path d="m30 17 21 6v9" fill="none" stroke="#ecaa35" stroke-width="2.5" stroke-linejoin="round"/>
+                        <path d="M51 31q4 2 3 12l-6-1q0-8 3-11" fill="#e59c22"/>
+                        <circle cx="51" cy="33" r="2.7" fill="#ffca50"/>
+                        <ellipse cx="30" cy="17" rx="3.4" ry="2.3" fill="#ffdf86"/>
+                    </svg>
+                    研究生模拟器 <span class="title-version">v1.0</span>
+                </h1>
+                <nav class="game-author" aria-label="作者与游戏链接">
+                    <a href="https://xhslink.com/m/A2DFslJF4mb" target="_blank" rel="noopener noreferrer" aria-label="作者落星峦的小红书主页"><span>作者</span>落星峦</a>
+                    <a class="game-note" href="https://kw66.github.io/games/xhs/#v1" target="_blank" rel="noopener noreferrer" aria-label="小红书交流帖，摸鱼小游戏，研究生模拟器1.0版本"><svg class="control-icon" aria-hidden="true"><use href="#icon-external"/></svg>小红书<span>交流帖</span></a>
+                    <a href="https://github.com/kw66/PhD_Simulator" target="_blank" rel="noopener noreferrer"><svg class="control-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M6 8v8M18 8c0 8-12 2-12 8"/></svg>GitHub</a>
+                    <a href="https://kw66.github.io/games/" target="_blank" rel="noopener noreferrer"><svg class="control-icon" aria-hidden="true"><use href="#icon-gamepad"/></svg><span>作者</span>游戏合集</a>
+                </nav>
+            </header>
 
-			<!-- 访问统计 -->
-			<div id="visitor-stats" style="text-align:center;font-size:0.75rem;color:var(--text-secondary);margin-bottom:15px;">
-				<!-- 第一行：实时数据 -->
-				<div style="margin-bottom:5px;">
-					<span style="display:inline;">
-						🟢 在线峰值 <span id="max-online-value" style="color:var(--success-color);font-weight:600;">-</span>
-					</span>
-					<span id="busuanzi_container_site_pv" style="display:inline;">
-						📊 总访问 <span id="busuanzi_value_site_pv" style="color:var(--primary-color);font-weight:600;">-</span>
-					</span> 
-					<span id="busuanzi_container_site_uv" style="display:inline;">
-						👥 总访客 <span id="busuanzi_value_site_uv" style="color:var(--primary-color);font-weight:600;">-</span>
-					</span>
-					<span id="total-games-container" style="display:inline;">
-						🎮 累计结算 <span id="total-games-value" style="color:var(--primary-color);font-weight:600;">-</span>
-					</span>
-				</div>
-				<!-- 第二行：今日数据 -->
-				<div>
-					<span style="display:inline;">
-						🟢 当前在线 <span id="online-count-value" style="color:var(--success-color);font-weight:600;">-</span>
-					</span>
-					<span style="display:inline;">
-						☀️ 今日访问 <span id="today-pv-value" style="color:var(--warning-color);font-weight:600;">-</span>
-					</span>
-					<span style="display:inline;">
-						👤 今日访客 <span id="today-uv-value" style="color:var(--warning-color);font-weight:600;">-</span>
-					</span>
-					<span style="display:inline;">
-						🎯 今日开局 <span id="today-games-value" style="color:var(--warning-color);font-weight:600;">-</span>
-					</span>
-				</div>
-			</div>
-            
+            <div id="visitor-stats" role="group" aria-label="全站访问与游玩统计">
+                <div>
+                    <span><i class="online-dot" aria-hidden="true"></i>在线峰值 <span id="max-online-value">-</span></span>
+                    <span id="busuanzi_container_site_pv"><svg class="control-icon" aria-hidden="true"><use href="#icon-chart-bar"/></svg>总访问 <span id="busuanzi_value_site_pv">-</span></span>
+                    <span id="busuanzi_container_site_uv"><svg class="control-icon" aria-hidden="true"><use href="#icon-users"/></svg>总访客 <span id="busuanzi_value_site_uv">-</span></span>
+                    <span id="total-games-container"><svg class="control-icon" aria-hidden="true"><use href="#icon-gamepad"/></svg>累计结算 <span id="total-games-value">-</span></span>
+                </div>
+                <div>
+                    <span><i class="online-dot" aria-hidden="true"></i>当前在线 <span id="online-count-value">-</span></span>
+                    <span><svg class="control-icon" aria-hidden="true"><use href="#icon-calendar-alt"/></svg>今日访问 <span id="today-pv-value">-</span></span>
+                    <span><svg class="control-icon" aria-hidden="true"><use href="#icon-users"/></svg>今日访客 <span id="today-uv-value">-</span></span>
+                    <span><svg class="control-icon" aria-hidden="true"><use href="#icon-flag"/></svg>今日开局 <span id="today-games-value">-</span></span>
+                </div>
+            </div>
+
             <!-- 模式切换按钮 -->
             <div class="mode-toggle-container" style="display:none;">
                 <button class="mode-toggle-btn active" id="normal-mode-btn" onclick="switchMode(false)">
@@ -112,7 +110,7 @@
                     <p data-intro="reversed" hidden>🌑 <strong>逆位模式已开启！</strong>每个角色都有独特的逆位效果，规则将被颠覆。</p>
                 </div>
                 <p>🎯 <strong>游戏目标</strong>：入学选导师时查看本局毕业线，硕士3年，转博后从入学起共5年</p>
-                <p>📝 <strong>论文科研分</strong>：C=1分，B=2分，A=4分，子刊=10分，Nature=25分</p>
+                <p>📝 <strong>论文科研分</strong>：<span class="paper-points">C=1分</span>，<span class="paper-points">B=2分</span>，<span class="paper-points">A=4分</span>，<span class="paper-points">子刊=10分</span>，<span class="paper-points">Nature=25分</span></p>
                 <p>📈 <strong>论文槽升级</strong>：发表A类论文后，槽位可升级为期刊槽（可投Nature系列）</p>
                 <p>💡 <strong>游戏提示</strong>：先专注自己的论文，再完成关系网的任务。属性≥6可解锁更多选项</p>
                 <div class="intro-pair">

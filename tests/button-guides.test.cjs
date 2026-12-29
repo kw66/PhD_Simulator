@@ -23,7 +23,7 @@ async function startPage(t, width = 390, height = 844) {
     await page.route('**/*', route => {
         const { origin, pathname } = new URL(route.request().url());
         const file = pathname.slice(1) || 'index.html';
-        if (origin !== 'https://v1.test' || !/^(index\.html|(css|js)\/[\w/-]+\.(css|js))$/.test(file)) return route.abort();
+        if (origin !== 'https://v1.test' || !/^(index\.html|assets\/campus-header\.svg|(css|js)\/[\w/-]+\.(css|js))$/.test(file)) return route.abort();
         return route.fulfill({ path: path.resolve(__dirname, '..', file) });
     });
     await page.goto('https://v1.test/');
@@ -528,6 +528,49 @@ test('folded panels skip their controls and achievement details return to the sa
     await body.locator('.locked-achievement-tag').last().tap();
     await page.locator('#modal-buttons .btn-primary').tap();
     await page.waitForFunction(pos => Math.abs(document.querySelector('#modal-content').scrollTop - pos) < 2, before);
+});
+
+test('the V1 header keeps four distinct links and fits wide counters in both modes', async t => {
+    const page = await startPage(t, 390, 844);
+    const links = page.locator('.campus-header nav a');
+    assert.equal(await links.count(), 4);
+    const hrefs = await links.evaluateAll(items => items.map(a => a.href));
+    assert.ok(hrefs.some(href => href.startsWith('https://xhslink.com/m/')));
+    assert.equal(await page.locator('.game-note').getAttribute('href'),
+        'https://kw66.github.io/games/xhs/#v1');
+    assert.ok(hrefs.includes('https://github.com/kw66/PhD_Simulator'));
+    assert.ok(hrefs.includes('https://kw66.github.io/games/'));
+    assert.equal(await links.evaluateAll(items => items.every(a =>
+        a.target === '_blank' && a.relList.contains('noopener'))), true);
+    const linkStyle = link => link.evaluate(el => {
+        const { color, backgroundColor, boxShadow, border, padding, fontWeight } = getComputedStyle(el);
+        return { color, backgroundColor, boxShadow, border, padding, fontWeight };
+    });
+    await page.evaluate(async () => {
+        await document.fonts.ready;
+        localStorage.setItem('graduateSimulator_gamesPlayed', '1000');
+        document.querySelectorAll('#visitor-stats > div > span > span').forEach(el => {
+            el.textContent = '1258367';
+        });
+    });
+    for (const width of [320, 360, 390, 701, 1440]) {
+        await page.setViewportSize({ width, height: 844 });
+        assert.deepEqual(await linkStyle(page.locator('.game-note')),
+            await linkStyle(links.filter({ hasText: 'GitHub' })), String(width));
+        const measured = await page.evaluate(() => [false, true].map(mode => {
+            switchMode(mode);
+            const first = document.querySelector('#character-section');
+            const selectors = '.campus-header, .game-author, #visitor-stats > div > span, #player-stats-start .ps-row';
+            return {
+                top: first.getBoundingClientRect().top,
+                fits: [...document.querySelectorAll(selectors)].every(el => el.scrollWidth <= el.clientWidth + 1),
+                rows: new Set([...document.querySelectorAll('.game-author a')].map(a => a.offsetTop)).size,
+                progress: document.querySelector('#player-stats-start .ps-row').offsetHeight,
+            };
+        }));
+        assert.equal(measured[0].top, measured[1].top, String(width));
+        assert.ok(measured.every(view => view.fits && view.rows === 1 && view.progress < 30), JSON.stringify({ width, measured }));
+    }
 });
 
 test('missing counters stay distinct from a measured zero, and graduation types do not imply a win rate', async t => {
