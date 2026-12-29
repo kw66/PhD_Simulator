@@ -539,6 +539,7 @@
 							gameState.naturallyDried = true;
 						}
 
+						paperDesk.afterDecay(paper, prevIdeaScore, prevExpScore);
 						if (decayInfo.length > 0) {
 							decayLogs.push(`槽${idx + 1}:${decayInfo.join('，')}`);
 						}
@@ -568,6 +569,7 @@
 						// 记录累计衰减（用于显示）
 						paper.totalIdeaDecay = (paper.totalIdeaDecay || 0) + (prevIdeaScore - paper.ideaScore);
 						paper.totalExpDecay = (paper.totalExpDecay || 0) + (prevExpScore - paper.expScore);
+						paperDesk.afterDecay(paper, prevIdeaScore, prevExpScore);
 
 						// ★★★ 新增：自然风干成就检测（衰减前至少有一个>1，衰减后都=1）★★★
 						if ((prevIdeaScore > 1 || prevExpScore > 1) && paper.ideaScore === 1 && paper.expScore === 1) {

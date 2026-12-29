@@ -138,10 +138,14 @@
 		function setRoleDetails(open, scroll = false) {
 			const button = document.getElementById('role-more');
 			const details = document.getElementById('role-details');
-			if (scroll && open) roleScrollTop = window.scrollY;
+			if (open) roleScrollTop = window.scrollY;
 			button.setAttribute('aria-expanded', String(open));
 			details.classList.toggle('expanded', open);
-			if (!scroll) return;
+			if (!scroll) {
+				// 在短页面底部，详情变高时也保留星盘在视口内的位置。
+				if (open && window.scrollY !== roleScrollTop) window.scrollTo({ top: roleScrollTop, behavior: "instant" });
+				return;
+			}
 			// 仅显式要求查看详情时滚动。选角、异步读回战绩不改变滚动位置。
 			const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
 			if (open) {
@@ -580,6 +584,8 @@
 			isTrueNormalMode = trueNormal && id === 'normal' && !isReversedMode && isTrueNormalUnlocked();
 			updateRuneSelection();
 			updateCharacterPreview(id, isReversedMode);
+			// 只在主动选角时展开详情。切换角色时不移动星盘，手动收起后不因统计刷新而重开。
+			setRoleDetails(true);
 		}
 
 		async function startGame() {

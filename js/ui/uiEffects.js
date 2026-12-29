@@ -3,7 +3,8 @@
 // ==================== 1. 按钮涟漪效果 ====================
 function createRipple(event) {
     const button = event.currentTarget;
-    if (button.closest('#workstation-panel, #relationship-panel')) return;
+    if (button.closest('#workstation-panel, #relationship-panel, .action-grid') ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const rect = button.getBoundingClientRect();
 
     const ripple = document.createElement('span');

@@ -1,0 +1,89 @@
+
+/* V1 opens on the verdict. Returning from a report does not stamp it twice. */
+#modal .review-verdict {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+    padding: 14px 18px;
+    text-align: left;
+}
+
+#modal .review-result-stamp {
+    position: relative;
+    transform: rotate(-7deg);
+    padding: 5px 8px;
+    border: 3px double currentColor;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, .38);
+    font: 850 1.08rem/1.15 "Microsoft YaHei", sans-serif;
+    letter-spacing: .1em;
+    white-space: nowrap;
+}
+
+#modal .review-mail-subject {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 8px;
+    align-items: baseline;
+    margin: 0 0 12px;
+    padding: 2px 0 10px;
+    border-bottom: 1px dashed var(--rule);
+    font-size: .84rem;
+    line-height: 1.45;
+}
+
+#modal .review-verdict + .review-mail-subject { margin-top: 9px; }
+#modal .review-mail-subject > strong {
+    padding: 2px 7px;
+    color: #264e9a;
+    border-radius: 5px;
+    background: #e7f0ff;
+    font-size: .77rem;
+    white-space: nowrap;
+}
+#modal .review-mail-subject .review-paper-title {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+}
+
+@media (max-width: 440px) {
+    #modal .review-verdict { padding: 12px; gap: 10px; }
+    #modal .review-verdict strong { font-size: .96rem; }
+    #modal .review-result-stamp { font-size: .92rem; padding: 5px 6px; }
+    #modal .review-mail-subject { font-size: .8rem; margin-bottom: 9px; padding-bottom: 7px; }
+}
+
+@media (max-width: 360px) {
+    #modal > .modal-content:has(.review-verdict) { padding-inline: 8px; }
+    #modal .review-verdict.rejected { row-gap: 2px; }
+    #modal .review-verdict.rejected > section { display: contents; }
+    #modal .review-verdict.rejected small { grid-column: 1 / -1; text-align: center; }
+    #modal .review-meta { margin-inline: 0; }
+}
+
+/* Keep the verdict, score change and pinned SAN warning together on short screens. */
+@media (max-height: 650px) {
+    #modal > .modal-content:has(.review-mail-subject) { padding-block: 8px; }
+    #modal .review-verdict { gap: 8px; padding: 7px 9px; }
+    #modal .review-verdict strong { line-height: 1.35; }
+    #modal .review-verdict small { margin-top: 2px; line-height: 1.35; }
+    #modal .review-verdict + .review-mail-subject { margin-top: 5px; }
+    #modal .review-mail-subject { margin-bottom: 6px; padding-block: 1px 5px; }
+    #modal .review-meta { margin-block: 7px; }
+    #modal :is(.review-meta, .review-change) { line-height: 1.45; }
+    #modal :is(.review-meta, .review-change) .review-heading { margin-bottom: 3px; }
+    #modal .review-change { padding: 7px 9px; }
+    #modal .review-change-total { padding-top: 4px; margin-top: 4px; }
+    #modal :is(.review-loss, .review-gain) { margin-top: 2px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    #modal .review-result-stamp.is-new { animation: review-stamp-in 235ms ease-out both; }
+}
+@keyframes review-stamp-in {
+    from { transform: translateY(-4px) scale(1.22) rotate(-12deg); opacity: .15; }
+    58% { transform: scale(.94) rotate(-7deg); opacity: 1; }
+    to { transform: rotate(-7deg); }
+}

@@ -15,16 +15,30 @@ function getResearchActionCost(action) {
     return getSanCostExplanation(Math.max(1, config.base - (active || willBuy ? 1 : 0))).actualCost;
 }
 
-function getResearchActionReason(action, index) {
-    if ((gameState.actionCount || 0) >= (gameState.actionLimit || 1)) return '本月行动已用完';
+function getOpenPaperSlot() {
+    for (let slot = 0; slot < gameState.paperSlots; slot++) {
+        if (!gameState.papers[slot]) return slot;
+    }
+    return -1;
+}
+
+function getResearchActionReason(action, index, compact = false, quotedCost) {
+    const usedUp = (gameState.actionCount || 0) >= (gameState.actionLimit || 1);
+    if (usedUp && !compact) return '本月行动已用完';
     const drafts = gameState.papers.filter(p => p && !p.reviewing);
     const available = drafts.filter(p => action === 'idea' || (action === 'experiment' ? p.ideaScore > 0 : p.expScore > 0));
     if (!available.length) {
-        if (!drafts.length) return gameState.papers.some(p => p?.reviewing) ? '论文审稿中，可阅读或打工' : '先开启一篇新论文';
+        if (!drafts.length) {
+            if (getOpenPaperSlot() < 0) return compact ? '全在审稿' : '可用论文槽都在审稿中，可阅读或打工';
+            if (compact) return action === 'idea' ? '先建论文' : action === 'experiment' ? '先想idea' : '先做实验';
+            return '先开启一篇新论文';
+        }
+        if (compact) return action === 'experiment' ? '先想idea' : '先做实验';
         return action === 'experiment' ? '先为论文想 idea' : '先为论文做实验';
     }
     if (index !== undefined && !available.includes(gameState.papers[index])) return '该论文当前不可操作';
-    const cost = getResearchActionCost(action);
+    if (usedUp) return '行动用完';
+    const cost = quotedCost ?? getResearchActionCost(action);
     let availableSan = gameState.san;
     // Greed's existing spending recovery may make the selected action affordable.
     if (gameState.isReversed && gameState.character === 'rich' && gameState.reversedAwakened) {
@@ -38,7 +52,7 @@ function getResearchActionReason(action, index) {
             spending += item.price; gold -= item.price;
         }
     }
-    if (availableSan < cost) return `SAN不足，需要${cost}`;
+    if (availableSan < cost) return compact ? `需${cost} SAN` : `SAN不足，需要${cost}`;
     return '';
 }
 

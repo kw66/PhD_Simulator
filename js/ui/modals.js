@@ -69,19 +69,58 @@
         }
 
         let modalOpener = null;
+        let modalOrigin = null;
+        const modalTrail = [];
+
+        // Ignore a second physical tap only if the first one replaced the target
+        // under the pointer. Repeating a valid action or using the keyboard is instant.
+        let lastPress = null;
+        document.addEventListener('click', event => {
+            if (!event.isTrusted || !event.detail || !(event.target instanceof Element)) return;
+            const button = event.target.closest('button, [role="button"], [onclick]');
+            if (!button || !button.closest('#modal-overlay, #game-screen, #mobile-quick-bar')) {
+                lastPress = null;
+                return;
+            }
+            const overlay = document.getElementById('modal-overlay');
+            const context = overlay.contains(button) ? document.getElementById('modal-title').textContent : '';
+            const command = button.getAttribute('onclick') || button.id;
+            // A subscription toggle can change its caption without becoming a
+            // different action. Closing a read-only guide is always reversible.
+            const key = command.startsWith('modalCallbacks[')
+                ? [context, command, button.textContent.trim()].join('|')
+                : command || button.getAttribute('aria-label') || button.textContent.trim();
+            if (lastPress && event.timeStamp - lastPress.time < 230 &&
+                Math.hypot(event.clientX - lastPress.x, event.clientY - lastPress.y) <= 8 &&
+                !button.hasAttribute('data-modal-close') && lastPress.button !== button && lastPress.key !== key &&
+                (!lastPress.button.isConnected || lastPress.context !== context)) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                lastPress = null;
+                return;
+            }
+            lastPress = { button, key, context, x:event.clientX, y:event.clientY, time:event.timeStamp };
+        }, true);
         function setGameBackgroundInert(value) {
             for (const id of ['start-screen', 'game-screen', 'mobile-quick-bar']) {
                 document.getElementById(id).inert = value;
             }
         }
 
-        // 一次点击仍执行原选项，只将括号中的条件、消耗和结果分行。
-        function formatChoiceButton(button) {
+        // 选项文字与后果始终属于同一按钮，保留原来的回调和完整朗读标签。
+        function formatChoiceButton(button, compact) {
             if (button.childElementCount) return;
             const label = button.textContent.trim();
             const start = label.indexOf('（');
-            if (start <= 0 || !label.endsWith('）')) return;
+            const hasDetail = start > 0 && label.endsWith('）');
+            if (!compact && !hasDetail) return;
             const title = document.createElement('span');
+            if (compact) title.className = 'choice-verb';
+            if (!hasDetail) {
+                title.textContent = label;
+                button.replaceChildren(title);
+                return;
+            }
             const heading = label.slice(0, start);
             const condition = heading.match(/【([^】]+)】$/);
             title.textContent = condition ? heading.slice(0, condition.index) : heading;
@@ -89,21 +128,37 @@
             detail.className = 'choice-detail';
             appendStatChanges(detail, (condition ? condition[1] + ' · ' : '') + label.slice(start + 1, -1));
             button.setAttribute('aria-label', label);
-            title.append(detail);
-            button.replaceChildren(title);
+            if (compact) {
+                button.replaceChildren(title, detail);
+            } else {
+                title.append(detail);
+                button.replaceChildren(title);
+            }
         }
 
         function showModal(title, content, buttons, options = {}) {
             const modalEl = document.getElementById('modal');
             const overlayEl = document.getElementById('modal-overlay');
+            let returnTop = 0;
             if (!overlayEl.classList.contains('active')) {
                 modalOpener = document.activeElement;
+                modalOrigin = { x:window.scrollX, y:window.scrollY, run:gameState,
+                    inGame:document.getElementById('game-screen').getClientRects().length > 0 };
+                modalTrail.length = 0;
                 setGameBackgroundInert(true);
+            } else {
+                const previous = document.getElementById('modal-title').textContent;
+                if (previous !== title && modalTrail.at(-1)?.title === title) {
+                    returnTop = modalTrail.pop().top;
+                } else if (previous !== title) {
+                    modalTrail.push({ title:previous, top:document.getElementById('modal-content').scrollTop });
+                    if (modalTrail.length > 8) modalTrail.shift();
+                }
             }
 
             // 移除所有主题类
             modalEl.className = 'modal';
-            // 长选项用相同宽度，保留原来的按钮顺序及回调。
+            // 普通事件使用紧凑选项。商店、存档、论文回信和特殊操作面板各自保留原布局。
             if (buttons.length > 1 && (buttons.length >= 4 || buttons.some(b => String(b.text).length > 12)) &&
                 !buttons.some(b => b.class?.includes('review-nav'))) {
                 modalEl.classList.add('choice-list');
@@ -127,7 +182,7 @@
             document.getElementById('modal-content').innerHTML = content;
             modalCallbacks = buttons.map(b => b.action);
             document.getElementById('modal-buttons').innerHTML = buttons.map((b, i) =>
-                `<button type="button" class="btn ${b.class || 'btn-info'}" ${b.disabled ? 'disabled' : ''} onclick="modalCallbacks[${i}]()">${b.text}</button>`
+                `<button type="button" class="btn ${b.class || 'btn-info'}" ${b.disabled ? 'disabled' : ''} ${b.action === closeModal ? 'data-modal-close' : ''} onclick="modalCallbacks[${i}]()">${b.text}</button>`
             ).join('');
             overlayEl.inert = false;
             overlayEl.classList.add('active');
@@ -143,10 +198,12 @@
             if (customFooter) document.getElementById('modal-buttons').append(customFooter);
             const footer = document.getElementById('modal-buttons');
             if (modalEl.classList.contains('choice-list')) {
-                footer.querySelectorAll(':scope > button').forEach(formatChoiceButton);
+                const compact = /随机事件|教师节|学年总结|CCIG|开会选择|导师挽留|^🎉 .* @ /.test(title);
+                modalEl.classList.toggle('event-choices', compact);
+                footer.querySelectorAll(':scope > button').forEach(button => formatChoiceButton(button, compact));
             }
             footer.scrollTop = 0;
-            contentEl.scrollTop = 0;
+            contentEl.scrollTop = returnTop;
             modalEl.scrollTop = 0;
             modalEl.setAttribute('aria-label', title || options.label || '游戏提示');
             modalEl.focus({ preventScroll: true });
@@ -169,6 +226,13 @@
             overlay.inert = true;
             if (!document.getElementById('career-summary-container')) setGameBackgroundInert(false);
             if (modalOpener?.isConnected) modalOpener.focus({ preventScroll: true });
+            if (modalOrigin && modalOrigin.run === gameState &&
+                modalOrigin.inGame === (document.getElementById('game-screen').getClientRects().length > 0) &&
+                (window.scrollY !== modalOrigin.y || window.scrollX !== modalOrigin.x)) {
+                window.scrollTo({ left:modalOrigin.x, top:modalOrigin.y, behavior:'instant' });
+            }
+            modalOrigin = null;
+            modalTrail.length = 0;
             modalOpener = null;
             // ★★★ 修复：弹窗关闭后确保移动端操作栏正确显示 ★★★
             ensureMobileQuickBar();

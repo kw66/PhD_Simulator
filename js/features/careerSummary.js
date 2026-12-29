@@ -166,8 +166,6 @@
 				if (!container.isConnected || container.inert) return;
 				container.classList.add('visible');
 				container.querySelector('.close-summary-btn').focus({ preventScroll: true });
-				// 启动粒子动画
-				startParticleAnimation();
 			}, 50);
 		}
 
@@ -177,7 +175,6 @@
 			if (!container || container.inert) return;
 			container.inert = true;
 			container.classList.remove('visible');
-			stopParticleAnimation();
 			document.removeEventListener('keydown', handleKeyDown);
 			setTimeout(() => {
 				container.remove();
@@ -204,7 +201,6 @@
 
 			return `
 				<div class="career-summary-wrapper">
-					<canvas id="particles-canvas" class="particles-canvas"></canvas>
 					<div class="slides-container" style="transform: translateX(0%);">
 						${slides.map((slide, index) => `
 							<div class="slide slide-${index + 1}" ${index === 0 ? '' : 'inert'} data-index="${index}">
@@ -226,7 +222,7 @@
 			`;
 		}
 
-		// ==================== 8张卡片内容生成 ====================
+		// ==================== 生涯卡片内容生成 ====================
 
 		// 卡片1：旅程概览（含角色自述）
 		function generateSlide1_Journey() {
@@ -1263,62 +1259,6 @@
 			return milestones.filter(m => firstTypes.includes(m.type));
 		}
 
-		// ==================== 粒子动画 ====================
-		let particleAnimationId = null;
-
-		function startParticleAnimation() {
-			const canvas = document.getElementById('particles-canvas');
-			if (!canvas) return;
-
-			const ctx = canvas.getContext('2d');
-			canvas.width = window.innerWidth;
-			canvas.height = window.innerHeight;
-
-			const particles = [];
-			const particleCount = 30;
-
-			for (let i = 0; i < particleCount; i++) {
-				particles.push({
-					x: Math.random() * canvas.width,
-					y: Math.random() * canvas.height,
-					size: Math.random() * 3 + 1,
-					speedX: (Math.random() - 0.5) * 0.5,
-					speedY: (Math.random() - 0.5) * 0.5,
-					opacity: Math.random() * 0.5 + 0.2
-				});
-			}
-
-			function animate() {
-				ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-				particles.forEach(p => {
-					p.x += p.speedX;
-					p.y += p.speedY;
-
-					if (p.x < 0) p.x = canvas.width;
-					if (p.x > canvas.width) p.x = 0;
-					if (p.y < 0) p.y = canvas.height;
-					if (p.y > canvas.height) p.y = 0;
-
-					ctx.beginPath();
-					ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-					ctx.fillStyle = `rgba(255, 255, 255, ${p.opacity})`;
-					ctx.fill();
-				});
-
-				particleAnimationId = requestAnimationFrame(animate);
-			}
-
-			animate();
-		}
-
-		function stopParticleAnimation() {
-			if (particleAnimationId) {
-				cancelAnimationFrame(particleAnimationId);
-				particleAnimationId = null;
-			}
-		}
-
 		// ==================== 滑动控制 ====================
 
 		function nextSlide() {
@@ -1459,7 +1399,7 @@
 		function loadHtml2Canvas() {
 			return new Promise((resolve, reject) => {
 				const script = document.createElement('script');
-				script.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+				script.src = 'js/vendor/html2canvas-1.4.1.min.js';
 				script.onload = resolve;
 				script.onerror = reject;
 				document.head.appendChild(script);
@@ -1489,16 +1429,6 @@
 
 				#career-summary-container.visible {
 					opacity: 1;
-				}
-
-				.particles-canvas {
-					position: absolute;
-					top: 0;
-					left: 0;
-					width: 100%;
-					height: 100%;
-					pointer-events: none;
-					z-index: 1;
 				}
 
 				.career-summary-wrapper {

@@ -264,6 +264,18 @@ test('the reached outcome and its actions survive career, rewind and achievement
     const career = page.locator('#career-summary-container.visible');
     await career.waitFor();
     assert.equal(await career.locator('.indicator').count(), 9);
+    assert.equal(await career.locator('.slide-title').count(), 9);
+    assert.equal(await career.locator('.floating-elements:visible, .skull-particles:visible, .sparkle-container:visible').count(), 0);
+    assert.ok(await career.locator('.slide-1 .slide-title').evaluate(title =>
+        getComputedStyle(title).backgroundImage.includes('campus-header.svg')));
+    assert.ok(await career.locator('.slide-inner').evaluateAll(pages =>
+        pages.every(el => el.scrollWidth <= el.clientWidth + 1)));
+    assert.ok(await career.locator('.poster-header').evaluate(header =>
+        getComputedStyle(header).backgroundImage.includes('campus-header.svg')));
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await career.locator('.slide:not([inert])').getAttribute('data-index'), '1');
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(await career.locator('.slide:not([inert])').getAttribute('data-index'), '0');
     assert.ok(await career.locator('.summary-ring').evaluate(ring => {
         const percentage = ring.querySelector('.ring-text').textContent / ALL_ACHIEVEMENTS.length * 100;
         return Number(ring.style.getPropertyValue('--percent')) === percentage &&
@@ -689,7 +701,7 @@ test('the two hidden help buttons keep their chosen action and original bonus th
     }
 });
 
-test('the paired sky keeps admission in view and only expands details on request', async t => {
+test('home keeps the original order and the paired sky opens details without shifting admission', async t => {
     const page = await startPage(t, 390, 844);
     const board = page.locator('.constellation-grid-4x4');
     const more = page.locator('#role-more');
@@ -707,10 +719,16 @@ test('the paired sky keeps admission in view and only expands details on request
             switchMode(false);
             difficultySettings.totalPoints = 25;
             updateDifficultyButton();
-            return document.querySelector('#start-btn').getBoundingClientRect().bottom;
+            const section = document.getElementById("character-section");
+            window.scrollTo({ top: section.getBoundingClientRect().top + scrollY - 8, behavior: "instant" });
+            return document.querySelector("#start-btn").getBoundingClientRect().bottom;
         });
         assert.ok(first <= height, String(width));
+        const starts = await page.evaluate(() => ["visitor-stats", "game-intro", "player-stats-start", "character-section"]
+            .map(id => document.getElementById(id).getBoundingClientRect().y));
+        assert.ok(starts.every((y, i) => !i || starts[i - 1] < y), "stats, intro, record and selection");
         const all = await board.evaluate(el => {
+            const initialScroll = window.scrollY;
             const btn = document.querySelector('#start-btn');
             const difficulty = document.querySelector('.difficulty-btn');
             return [...el.querySelectorAll('.gem-rune')].map(rune => {
@@ -724,26 +742,33 @@ test('the paired sky keeps admission in view and only expands details on request
                     el.querySelectorAll('.counterpart').length === 1 && other.dataset.char === rune.dataset.char &&
                     other.dataset.reversed !== rune.dataset.reversed && col(other) + col(rune) === 3 && row(other) === row(rune) &&
                     rune.querySelector('.rune-check').offsetWidth > 0 && other.querySelector('.rune-pair').offsetWidth > 0 &&
-                    difficulty.scrollWidth <= difficulty.clientWidth + 1 && window.scrollY === 0 &&
+                    difficulty.scrollWidth <= difficulty.clientWidth + 1 && window.scrollY === initialScroll &&
                     btn.getBoundingClientRect().bottom;
             });
         });
         assert.deepEqual(all, Array(12).fill(first), String(width));
     }
-    assert.equal(await page.locator('#role-details').isVisible(), false);
+    assert.equal(await page.locator('#role-details').isVisible(), true);
     await page.locator('.normal-rune[data-char=social]').tap();
-    await more.tap();
+    const origin = await page.evaluate(() => window.scrollY);
     await page.evaluate(() => renderCharacterGrid());
     assert.equal(await more.getAttribute('aria-expanded'), 'true');
     assert.equal(await page.locator('.hidden-awaken').isVisible(), true);
     assert.equal(await page.locator('.meta-records').isVisible(), true);
     await page.locator('#role-close').tap();
-    assert.equal(await page.evaluate(() => window.scrollY), 0);
+    assert.equal(await page.evaluate(() => window.scrollY), origin);
+    await page.evaluate(() => renderCharacterGrid());
     assert.equal(await page.locator('#role-more:focus').count(), 1);
     assert.equal(await page.locator('#role-details').isVisible(), false);
     await page.locator('.center-core-overlay').tap();
     await page.locator('#star-guide button').tap();
     assert.equal(await board.locator('.selected').getAttribute('data-char'), 'social');
+    await page.locator('.reversed-rune[data-char=normal]').tap();
+    assert.equal(await more.getAttribute('aria-expanded'), 'true');
+    await more.tap();
+    assert.equal(await more.getAttribute('aria-expanded'), 'false');
+    await more.tap();
+    assert.equal(await more.getAttribute('aria-expanded'), 'true');
 });
 
 test('PhD stars use existing records and the last eligible graduation reveals the center once on return', async t => {
@@ -832,7 +857,7 @@ test('the 13 character faces share one size at each width and keep the controls 
         await page.setViewportSize({ width, height: 844 });
         if (width <= 700 && await page.locator('#role-more').getAttribute('aria-expanded') === 'false') {
             await page.locator('.normal-rune[data-char=normal]').click();
-            await page.locator('#role-more').click();
+            assert.equal(await page.locator('#role-more').getAttribute('aria-expanded'), 'true');
         }
         const faces = await page.evaluate(() => {
             const q = selector => document.querySelector(selector);

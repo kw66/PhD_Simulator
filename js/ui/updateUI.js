@@ -191,6 +191,7 @@
 		// ★★★ 创建浮动数字变化提示 ★★★
 		function createFloatingChange(container, text, isPositive) {
 			if (!container) return;
+			container.querySelector('.floating-change')?.remove();
 
 			const floater = document.createElement('div');
 			floater.className = `floating-change ${isPositive ? 'positive' : 'negative'}`;
@@ -237,6 +238,7 @@
 		// ★★★ 创建浮动货币变化提示 ★★★
 		function createFloatingCurrency(container, text, isPositive) {
 			if (!container) return;
+			container.querySelector('.floating-currency')?.remove();
 
 			const floater = document.createElement('div');
 			floater.className = `floating-currency ${isPositive ? 'positive' : 'negative'}`;
@@ -1489,45 +1491,7 @@
         }
 
 		function updateActionButtons() {
-			const btns = ['btn-read', 'btn-work', 'btn-idea', 'btn-experiment', 'btn-write'];
-
-			// ★★★ 修复：添加默认值，防止 undefined 导致 NaN 计算 ★★★
-			const actionLimit = gameState.actionLimit || 1;
-			const actionCount = gameState.actionCount || 0;
-			const actionsRemaining = actionLimit - actionCount;
-			const allUsed = actionsRemaining <= 0;
-
-			btns.forEach(id => {
-				const btn = document.getElementById(id);
-				if (!btn) return;
-				btn.disabled = allUsed;
-				// ★★★ 新增：确保禁用状态下不可点击 ★★★
-				btn.style.pointerEvents = allUsed ? 'none' : 'auto';
-			});
-
-			const costs = getActionCosts();
-
-			// 显示剩余行动次数
-			const actionCountDisplay = actionLimit > 1
-				? ` <small class="remaining-actions">(${actionsRemaining}/${actionLimit})</small>`
-				: '';
-			
-			// 改为2行布局：第一行图标+文字，第二行效果
-			document.getElementById('btn-read').innerHTML = `
-				<div class="action-top"><svg class="control-icon" aria-hidden="true"><use href="#icon-book-open"/></svg><span>看论文${actionCountDisplay}</span></div>
-				<span class="action-cost">${formatCost(costs.read)}</span>`;
-			document.getElementById('btn-work').innerHTML = `
-				<div class="action-top"><svg class="control-icon" aria-hidden="true"><use href="#icon-briefcase"/></svg><span>打工${actionCountDisplay}</span></div>
-				<span class="action-cost">${formatCost(costs.work)}</span>`;
-			document.getElementById('btn-idea').innerHTML = `
-				<div class="action-top"><svg class="control-icon" aria-hidden="true"><use href="#icon-lightbulb"/></svg><span>想idea${actionCountDisplay}</span></div>
-				<span class="action-cost">${formatCost(costs.idea)}</span>`;
-			document.getElementById('btn-experiment').innerHTML = `
-				<div class="action-top"><svg class="control-icon" aria-hidden="true"><use href="#icon-vial"/></svg><span>做实验${actionCountDisplay}</span></div>
-				<span class="action-cost">${formatCost(costs.experiment)}</span>`;
-			document.getElementById('btn-write').innerHTML = `
-				<div class="action-top"><svg class="control-icon" aria-hidden="true"><use href="#icon-pen-fancy"/></svg><span>写论文${actionCountDisplay}</span></div>
-				<span class="action-cost">${formatCost(costs.write)}</span>`;
+			paperDesk.render();
 		}
 
 		// 获取月份的固定事件

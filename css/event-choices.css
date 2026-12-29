@@ -1,0 +1,102 @@
+/* 普通事件只让选项本身可点击。长后果在窄屏中整段移到下一行。 */
+#modal.event-choices #modal-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px 10px;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 19px 19px;
+    max-height: 62dvh;
+}
+#modal.event-choices #modal-buttons > .btn {
+    --from: #235ce2;
+    --to: #4591f8;
+    --verb: white;
+    --mist: #edf4ff;
+    --line: #a8c8ff;
+    flex: 0 0 auto;
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    justify-content: center;
+    max-width: 94%;
+    min-width: 0;
+    width: fit-content;
+    min-height: 38px;
+    height: auto;
+    padding: 0;
+    gap: 0;
+    line-height: 1.4;
+    text-align: center;
+    font-size: 14px;
+    border-radius: 10px;
+    background: linear-gradient(116deg, var(--from), var(--to));
+    box-shadow: 0 2px 4px #193c6e12;
+    overflow: hidden;
+}
+#modal.event-choices #modal-buttons > .btn::before,
+#modal.event-choices #modal-buttons > .btn::after { display: none; }
+#modal.event-choices #modal-buttons > .btn-danger {
+    --from: #e33840; --to: #fb7162; --line: #f7b1a6; --mist: #fff3f0;
+}
+#modal.event-choices #modal-buttons > .btn-info {
+    --from: #16bcdc; --to: #94d5ff; --verb: #073451; --line: #91cce4; --mist: #effbff;
+}
+#modal.event-choices #modal-buttons > .btn-warning {
+    --from: #ffa61c; --to: #ffe393; --verb: #492901; --line: #e6b459; --mist: #fff7e2;
+}
+#modal.event-choices #modal-buttons > .btn-success {
+    --from: #20bd8c; --to: #68ebc9; --verb: #023f34; --line: #75caad; --mist: #edfdf6;
+}
+#modal.event-choices #modal-buttons > .btn-accent {
+    --from: #76c4fa; --to: #ffb4d3; --verb: #48284f; --line: #ba9eca; --mist: #faf0fb;
+}
+#modal.event-choices #modal-buttons > .btn-secondary {
+    --from: #737e91; --to: #909eae; --line: #b9c4d7; --mist: #eff4fb;
+}
+#modal.event-choices #modal-buttons > .btn:disabled {
+    --from: #c6d0db; --to: #e5edf6; --verb: #415570; --line: #bdcbdb; --mist: #f1f5fa;
+}
+#modal.event-choices #modal-buttons .choice-verb,
+#modal.event-choices #modal-buttons .choice-detail {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+    min-width: 0;
+    margin: 0;
+    flex: 1 1 auto;
+    white-space: normal;
+}
+#modal.event-choices #modal-buttons .choice-verb {
+    color: var(--verb);
+    padding: 7px 12px;
+    font-weight: 650;
+}
+#modal.event-choices #modal-buttons .choice-detail {
+    padding: 6px 11px 6px 10px;
+    flex-wrap: wrap;
+    text-align: left;
+    align-content: center;
+    font-size: 13px;
+    font-weight: 500;
+    color: #3f5267;
+    line-height: 1.5;
+    letter-spacing: .01em;
+    background: var(--mist);
+    border: 1px solid var(--line);
+    border-left: none;
+    border-radius: 0 9px 9px 0;
+}
+#modal.event-choices #modal-buttons .choice-detail span { white-space: nowrap; }
+#modal.event-choices #modal-buttons .choice-detail .log-gain { color: #006b51; }
+#modal.event-choices #modal-buttons .choice-detail .log-cost { color: #bb263e; }
+@media (max-width: 700px) {
+    #modal.event-choices #modal-buttons { gap: 7px; padding: 2px 12px 15px; }
+    #modal.event-choices #modal-buttons > .btn { font-size: 13.5px; min-height: 44px; }
+    #modal.event-choices #modal-buttons .choice-verb { padding: 7px 9px; }
+    #modal.event-choices #modal-buttons .choice-detail { font-size: 12.5px; padding: 5px 8px; }
+}
+@media (max-height: 430px) {
+    #modal.event-choices #modal-buttons { padding-block: 2px 8px; gap: 5px; max-height: 52dvh; }
+}

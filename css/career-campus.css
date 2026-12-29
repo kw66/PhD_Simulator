@@ -1,0 +1,510 @@
+/* 生涯总结专用。沿用 V1 校园页眉，九页内容与翻页顺序不变。 */
+#career-summary-container {
+    --ink: #143a68;
+    --blue: #1954b1;
+    --slate: #4b688a;
+    --caption: #526c8b;
+    --paper-shadow: 0 3px 0 #ddeafd, 0 12px 26px #3059970d;
+    --accent: #215ec1;
+}
+#career-summary-container .stats-slide { --accent: #087a75; }
+#career-summary-container .floating-elements { display: none; }
+#career-summary-container .slide-bg {
+    background: radial-gradient(#cee1f778 .8px, transparent 1px) center/16px 16px,linear-gradient(180deg,#daedff 0,#f5faff 33%,#eff7ff 100%);
+}
+#career-summary-container .slide-inner { padding: clamp(40px,9dvh,90px) 14px calc(85px + env(safe-area-inset-bottom)); }
+#career-summary-container .slide-title {
+    width: min(100%,860px);
+    position: relative;
+    color: var(--ink);
+    font-weight: 800;
+    letter-spacing: .045em;
+    text-shadow: 0 2px 0 #ffffffc0;
+    line-height: 1.32;
+    padding: 0 15px clamp(24px,6vw,67px);
+    margin-bottom: clamp(20px,5vh,52px);
+    font-size: clamp(1.4rem,5.8vw,2rem);
+    background: url("../assets/campus-header.svg") center bottom / 100% auto no-repeat;
+}
+#career-summary-container .slide-title::before {
+    display: block;
+    font-size: .69rem;
+    letter-spacing: .22em;
+    padding-bottom: 6px;
+    color: var(--accent);
+    content: '生涯总结  /  0' counter(slide);
+    white-space: pre;
+}
+#career-summary-container .slides-container { counter-reset: slide; }
+#career-summary-container .slide { counter-increment: slide; }
+#career-summary-container .slide-title::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: linear-gradient(90deg, #aacdf5 36%,var(--accent) 36% 64%, #aacdf5 64%);
+}
+#career-summary-container .journey-flow {
+    margin: 0 auto;
+    width: min(100%,490px);
+    gap: 2%;
+    display: grid;
+    grid-template-columns: 1fr 16% 1fr;
+}
+#career-summary-container :is(.journey-start,.journey-end,.stat-card) {
+    background: white;
+    border: 1px solid #cddff6;
+    border-radius: 16px;
+    box-shadow: var(--paper-shadow);
+    padding: clamp(14px,2.65vh,25px) 4px;
+    min-width: 0;
+}
+#career-summary-container .journey-icon {
+    font-size: 2.1rem;
+    line-height: 1.25;
+    margin: 0 auto 10px;
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    background: #eaf3ff;
+    border-radius: 50%;
+    border: 1px solid #dae7ff;
+    box-shadow: inset 0 0 0 4px #f8fbff;
+}
+#career-summary-container .journey-end .journey-icon {
+    background: #fff3cc;
+    border-color: #f6d58d;
+    box-shadow: inset 0 0 0 4px #fffdf5;
+}
+#career-summary-container .journey-label {
+    font-size: clamp(1rem,4.7vw,1.2rem);
+    font-weight: 750;
+    color: var(--ink);
+}
+#career-summary-container .journey-sublabel {
+    color: var(--slate);
+    font-size: .82rem;
+    line-height: 1.35;
+}
+#career-summary-container .journey-year {
+    color: var(--blue);
+    background: #ecf4ff;
+    margin-top: 14px;
+    padding: 4px 6px;
+    font-size: clamp(.65rem,2.93vw,.84rem);
+    font-variant-numeric: tabular-nums;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+#career-summary-container .journey-end .journey-year { color: #905918; background: #fff5de; }
+#career-summary-container .arrow-line {
+    width: 75%;
+    height: 1.5px;
+    background: #6696d7;
+    animation: none;
+}
+#career-summary-container .arrow-line::after {
+    content: '';
+    top: -3px;
+    right: 0;
+    width: 7px;
+    height: 7px;
+    border-top: solid #6696d7 1.5px;
+    border-right: solid #6696d7 1.5px;
+    transform: rotate(45deg);
+}
+#career-summary-container .arrow-duration {
+    color: var(--accent);
+    font-weight: 700;
+    background: none;
+    font-size: .87rem;
+    padding: 0;
+}
+#career-summary-container .character-quote {
+    margin: clamp(24px,5.5vh,52px) auto 0;
+    width: min(100%,490px);
+    max-width: none;
+    text-align: left;
+    border: 1px solid #d1e1f6;
+    border-radius: 12px;
+    box-shadow: var(--paper-shadow);
+    padding: 20px 23px;
+    position: relative;
+    background: repeating-linear-gradient(#fff 0 30px,#e5effb 30px 31px) 0 14px;
+}
+#career-summary-container .quote-icon {
+    position: absolute;
+    font-size: 0;
+    top: -7px;
+    left: 7%;
+    width: 86px;
+    height: 15px;
+    background: #ffe5a6cd;
+    transform: rotate(-4deg);
+}
+#career-summary-container .quote-text {
+    color: #244d77;
+    line-height: 31px;
+    text-align: left;
+    font-style: normal;
+    font-weight: 500;
+    font-size: 1rem;
+}
+#career-summary-container .quote-author {
+    font-size: .86rem;
+    color: #2e63aa;
+    line-height: 31px;
+    text-align: right;
+    margin: 0 0 -4px;
+}
+#career-summary-container .stats-grid { max-width: 470px; }
+#career-summary-container .stat-label { color: var(--slate); font-size: .88rem; }
+#career-summary-container .stat-value {
+    font-size: 2.15rem;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+}
+#career-summary-container .stat-card { padding: 20px 15px; }
+#career-summary-container .stat-bar { background: #d5efe9; margin: 12px 6px 0; }
+#career-summary-container .stat-bar-fill { background: #1dab95; }
+#career-summary-container .stats-extra {
+    background: white;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 10px;
+    padding: 12px 18px;
+    margin: 32px auto 0;
+    width: 100%;
+    max-width: 470px;
+    border: 1px solid #d1e1f6;
+    box-shadow: var(--paper-shadow);
+    border-radius: 14px;
+}
+#career-summary-container .extra-item {
+    color: var(--ink);
+    font-size: .9rem;
+    border-radius: 0;
+    padding: 12px 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-variant-numeric: tabular-nums;
+}
+#career-summary-container .extra-item:nth-child(n+3) { border-top: 1px dotted #bfd4e7; }
+#career-summary-container .slide-indicators,#career-summary-container .nav-btn,#career-summary-container .close-summary-btn {
+    background: #ffffffdc;
+    border: 1px solid #c7dcf7;
+    color: #1e5998;
+    box-shadow: 0 2px 6px #2c54a115;
+}
+#career-summary-container .nav-btn {
+    background: var(--blue);
+    border-color: #2258ae;
+    color: white;
+}
+#career-summary-container .indicator:before { background: #b6cde9; }
+#career-summary-container .indicator.active:before { background: #2166c7; }
+#career-summary-container button:focus-visible { outline: 2px solid #3884d8; outline-offset: 2px; }
+@media (max-width:760px) {
+    #career-summary-container .slide-inner { padding-top: max(clamp(44px,8vh,70px),env(safe-area-inset-top)); }
+    #career-summary-container .slide-title { margin-bottom: clamp(19px,5.7vh,58px); }
+}
+@media (max-width:355px),(max-height:670px) {
+    #career-summary-container .slide-inner { padding-top: calc(18px + env(safe-area-inset-top)); }
+    #career-summary-container .journey-icon {
+        font-size: 1.5rem;
+        width: 46px;
+        height: 46px;
+    }
+    #career-summary-container .slide-title { font-size: 1.18rem; margin-bottom: 17px; }
+    #career-summary-container .journey-year { padding-inline: 1px; }
+    #career-summary-container .character-quote {
+        margin-top: 26px;
+        padding: 14px 15px;
+        background-position: 0 8px;
+    }
+    #career-summary-container .quote-text { font-size: .9rem; }
+    #career-summary-container .stat-card { padding: 9px 8px; }
+    #career-summary-container .stats-extra { margin-top: 20px; padding: 6px; }
+    #career-summary-container .extra-item { font-size: .79rem; padding: 7px 0; }
+}
+
+/* 各页沿用原内容和顺序，强调色只应用于标题线、数字及小面积标记。 */
+#career-summary-container .highlights-slide { --accent: #ac5b09; }
+#career-summary-container .lowlights-slide { --accent: #585194; }
+#career-summary-container .leisure-slide { --accent: #04737f; }
+#career-summary-container .curses-slide { --accent: #994260; }
+#career-summary-container .relationships-slide { --accent: #5849a2; }
+#career-summary-container .achievements-slide { --accent: #995318; }
+#career-summary-container :is(.sparkle-container, .rain-effect, .leisure-bubbles, .skull-particles, .heart-particles, .trophy-glow, .confetti-container, .banner-glow) {
+    display: none;
+}
+#career-summary-container .slide-inner {
+    color: var(--ink);
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    scrollbar-color: #a6bfe2 transparent;
+    scrollbar-width: thin;
+}
+#career-summary-container .slide-inner > :not(.slide-title) { min-width: 0; }
+#career-summary-container :is(.milestones-list,.leisure-grid,.curses-section,.blessings-section,.relation-list-container,.relation-total-stats,.achievements-showcase,.peak-stats,.lowlight-extra,.leisure-quote) {
+    max-width: 490px;
+    width: 100%;
+}
+#career-summary-container :is(.milestone-item,.empty-message,.leisure-card,.blessings-section,.curses-section,.total-stat-item,.relation-list-container,.achievement-item,.lowlight-stat,.peak-item,.lowlight-extra-item) {
+    color: var(--ink);
+    background: #fff;
+    border: 1px solid #cddff6;
+    box-shadow: var(--paper-shadow);
+    backdrop-filter: none;
+}
+#career-summary-container :is(.empty-text,.milestone-title,.leisure-name,.section-title,.relation-row-name,.achievement-text) {
+    color: var(--ink);
+    font-weight: 650;
+}
+#career-summary-container :is(.empty-sub,.milestone-detail,.peak-label,.lowlight-label,.leisure-desc,.summary-label,.summary-text,.total-stat-label) {
+    color: var(--slate);
+}
+#career-summary-container :is(.milestone-time,.peak-value,.lowlight-value,.leisure-count,.stat-number,.total-stat-value,.ring-text) {
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+}
+#career-summary-container .empty-message {
+    border-radius: 15px;
+    padding: 30px 20px;
+    width: 100%;
+    max-width: 420px;
+}
+#career-summary-container :is(.blessings-empty,.curses-empty) :is(.empty-text,.empty-sub) { color: var(--slate); }
+#career-summary-container :is(.empty-text,.lowlight-extra-item,.stat-label,.summary-label,.total-stat-label,.peak-label,.leisure-name) {
+    font-size: .88rem;
+}
+
+/* 高光与低谷 */
+#career-summary-container .milestone-item {
+    box-shadow: 0 2px 4px #34599c09;
+    border-radius: 12px;
+    align-items: flex-start;
+    padding: 14px 16px;
+}
+#career-summary-container .milestone-icon {
+    width: 35px;
+    height: 35px;
+    font-size: 1.1rem;
+    background: #fff2c9;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    flex: none;
+}
+#career-summary-container .lowlight-item .milestone-icon { background: #e6e7ff; }
+#career-summary-container .milestone-main { min-width: 0; overflow-wrap: anywhere; }
+#career-summary-container .milestone-title { font-size: 1rem; margin: 2px 0; }
+#career-summary-container .milestone-time { font-size: .76rem; font-weight: 600; }
+#career-summary-container .milestone-detail { font-size: .82rem; line-height: 1.45; }
+#career-summary-container .peak-stats { margin-top: 15px; gap: 9px; }
+#career-summary-container .peak-item {
+    padding: 9px 12px;
+    border-color: #efdaae;
+    background: #fffcf3;
+    box-shadow: none;
+    animation: none;
+}
+#career-summary-container .peak-value { font-size: 1rem; }
+#career-summary-container .lowlight-stats {
+    margin-top: 14px;
+    gap: 10px;
+    width: 100%;
+    max-width: 490px;
+}
+#career-summary-container .lowlight-stat {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 13px 9px;
+}
+#career-summary-container .lowlight-value { font-size: 1.55rem; }
+#career-summary-container .lowlight-extra { gap: 8px; }
+#career-summary-container .lowlight-extra-item { padding: 8px 11px; box-shadow: none; }
+#career-summary-container .encourage-text {
+    color: var(--accent);
+    font-style: normal;
+    font-size: .93rem;
+    font-weight: 550;
+}
+#career-summary-container .encouragement {
+    border: 0;
+    background: #e8eaff;
+    border-radius: 8px;
+}
+
+/* 科研之余 */
+#career-summary-container .leisure-grid { gap: 12px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+#career-summary-container .leisure-card { padding: 14px 8px; }
+#career-summary-container .leisure-count { font-size: 1.5rem; }
+#career-summary-container .leisure-desc { font-size: .78rem; }
+#career-summary-container .leisure-summary { background: #e0f6f4; border: 1px solid #b4e7e2; }
+#career-summary-container .leisure-quote {
+    background: #fff;
+    color: var(--ink);
+    border-radius: 12px;
+    box-shadow: var(--paper-shadow);
+    border: 1px solid #cddff6;
+    padding: 14px 16px;
+}
+#career-summary-container .quote-decoration { color: #5486c1; }
+#career-summary-container .quote-content { color: var(--ink); font-style: normal; }
+
+/* 祝福与诅咒 */
+#career-summary-container .blessings-section {
+    --section-ink: #04694d;
+    --paper: #edfbf5;
+    --rule: #afe2ce;
+}
+#career-summary-container .curses-section {
+    --section-ink: #a52d46;
+    --paper: #fff2f4;
+    --rule: #f7c6d1;
+}
+#career-summary-container .curses-slide .section-header { border-bottom-color: var(--rule); }
+#career-summary-container .curses-slide .section-title { color: var(--section-ink); }
+#career-summary-container :is(.curse-card,.blessing-card) { border-color: var(--rule); background: var(--paper); }
+#career-summary-container :is(.curse-card-name,.blessing-card-name) { color: var(--ink); font-size: .92rem; }
+#career-summary-container :is(.curse-card-desc,.blessing-card-desc) {
+    color: var(--slate);
+    font-size: .81rem;
+    line-height: 1.5;
+}
+#career-summary-container :is(.curse-card-info,.blessing-card-info) { min-width: 0; overflow-wrap: anywhere; }
+#career-summary-container :is(.curse-card-points,.blessing-card-points) { background: white; color: var(--section-ink); }
+#career-summary-container .curses-slide .difficulty-badge-slide { background: var(--section-ink); color: white; }
+#career-summary-container :is(.blessings-summary,.curses-summary) { background: var(--paper); }
+#career-summary-container :is(.blessings-summary,.curses-summary) .summary-text { color: var(--slate); }
+#career-summary-container .curses-slide .summary-text strong { color: var(--section-ink); }
+
+/* 人际关系、成就 */
+#career-summary-container .relation-total-stats { display: flex; gap: 10px; }
+#career-summary-container .total-stat-item {
+    min-width: 0;
+    flex: 1;
+    padding: 15px 5px;
+}
+#career-summary-container .total-stat-value { font-size: 1.45rem; }
+#career-summary-container .relation-list-container { padding: 6px 12px; }
+#career-summary-container .relation-row {
+    border-radius: 0;
+    margin: 0;
+    padding: 13px 2px;
+    gap: 8px;
+}
+#career-summary-container .relation-row + .relation-row { border-top: 1px solid #e3ebf9; }
+#career-summary-container .relation-row-name {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+#career-summary-container .relation-row-type {
+    background: #f1efff;
+    color: var(--accent);
+    font-size: .75rem;
+}
+#career-summary-container .row-stat {
+    background: #edf5ff;
+    color: #264879;
+    font-size: .78rem;
+    font-variant-numeric: tabular-nums;
+}
+#career-summary-container .relation-badges .love-badge { background: #ffebf3; color: #963358; }
+#career-summary-container .relation-badges .collab-badge { background: #fff3ce; color: #8e5207; }
+#career-summary-container .achievements-showcase { gap: 10px; }
+#career-summary-container .achievement-item {
+    background: #fffdfa;
+    border-color: #efd8ad;
+    box-shadow: 0 3px 0 #f2e5cc;
+    min-width: 0;
+}
+#career-summary-container .achievement-text { color: #724418; }
+#career-summary-container .summary-ring { background: conic-gradient(#e69a27 calc(var(--percent) * 1%), #eedbb7 calc(var(--percent) * 1%)); }
+#career-summary-container .summary-ring::before { background: #fff; }
+#career-summary-container .achievement-summary {
+    color: var(--slate);
+    background: #fff;
+    border: 1px solid #cddff6;
+    border-radius: 16px;
+    box-shadow: var(--paper-shadow);
+    padding: 16px 30px;
+}
+
+/* 纪念卡。导出时复用同一张卡，避免整页的装饰和导航进入图片。 */
+#career-summary-container .share-poster-enhanced { box-shadow: 0 7px 25px #214e8f21; border: 1px solid #bfd6f1; }
+#career-summary-container .poster-bg-pattern { background: none; }
+#career-summary-container .poster-header {
+    background: #e3f1ff url("../assets/campus-header.svg") center bottom / 100% auto no-repeat;
+    padding: 16px 12px 24px;
+    border-bottom: 1px solid #9fc2e8;
+}
+#career-summary-container .poster-title { color: #173d76; }
+#career-summary-container .poster-subtitle { color: #28568c; font-weight: 600; }
+#career-summary-container .poster-main { padding: 16px 12px; }
+#career-summary-container .poster-journey { gap: 8px; }
+#career-summary-container :is(.journey-from,.journey-to) { min-width: 0; overflow-wrap: anywhere; }
+#career-summary-container .arrow-line-p { background: #4f82c2; }
+#career-summary-container .arrow-line-p::after { color: #4f82c2; }
+#career-summary-container :is(.final-stat-item,.p-relation) { background: #e9f3ff; }
+#career-summary-container :is(.p-name,.p-stat-value,.final-stat-value,.p-relation,.footer-text) { color: #183d70; }
+#career-summary-container :is(.p-year,.p-stat-label,.final-stat-label,.checkbox-label,.footer-date) { color: #50698a; }
+#career-summary-container .poster-footer { background: #f2f7ff; border-top-color: #b6cfea; }
+#career-summary-container .p-stat-difficulty .p-stat-value { color: #b62d34; }
+#career-summary-container .slide-9 .slide-title { background-image: none; padding-bottom: 13px; }
+#career-summary-container .slide-9 .slide-title::after { width: min(75%,310px); margin: auto; }
+#career-summary-container .slide-9 .slide-inner { padding-top: 28px; }
+#career-summary-container .slide-9 .slide-title { margin-bottom: 16px; }
+html:has(#career-summary-container) { overflow: hidden; scrollbar-gutter: auto; }
+#career-summary-container .career-summary-wrapper button:focus-visible { outline: 2px solid #2c64bd; outline-offset: 1px; }
+#career-summary-container .career-summary-wrapper .indicator:focus-visible { outline-offset: -2px; }
+#career-summary-container .share-buttons .save-btn {
+    background: #1f5cbf;
+    color: white;
+    box-shadow: 0 3px 0 #123c8a;
+}
+#career-summary-container .share-buttons .save-btn:hover { background: #134eaf; }
+#career-summary-container .share-buttons .save-btn:disabled {
+    color: #4c6889;
+    background: #e4edf9;
+    box-shadow: none;
+}
+#career-summary-container .share-actions .action-btn {
+    border: 1px solid #b6cef1;
+    background: white;
+    color: #1a519f;
+}
+#career-summary-container .share-actions .restart-btn { color: #ac2b48; border-color: #f0b8c5; }
+#career-summary-container .share-actions .return-btn:hover { background: #e9f3ff; }
+#career-summary-container .share-actions .restart-btn:hover { background: #ffedf2; }
+#career-summary-container :is(.nav-btn,.close-summary-btn):hover { background: #154ca7; color: white; }
+#career-summary-container .slide-indicators .indicator:hover::before { background: #1e5ba9; }
+@media (max-width:355px) {
+    #career-summary-container .relation-total-stats { gap: 5px; }
+    #career-summary-container .relation-list-container { padding: 5px 8px; }
+    #career-summary-container .relation-row { gap: 5px; }
+    #career-summary-container .relation-row-stats { gap: 4px; }
+    #career-summary-container .relation-row-icon { width: 22px; font-size: 1rem; }
+    #career-summary-container .relation-row-type { padding-inline: 5px; }
+    #career-summary-container .share-actions { gap: 8px; }
+    #career-summary-container .share-actions .action-btn { padding-inline: 9px; }
+    #career-summary-container .leisure-grid { gap: 9px; }
+}
+@media (max-height:500px) {
+    #career-summary-container .slide-title {
+        padding-bottom: 18px;
+        max-width: 485px;
+        margin-bottom: 14px;
+    }
+    #career-summary-container .slide-inner { padding-top: 20px; }
+}
+@media (prefers-reduced-motion:reduce) {
+    #career-summary-container .slides-container, #career-summary-container .slide-inner * { animation: none; transition: none; }
+}

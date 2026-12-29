@@ -867,7 +867,7 @@
 			};
 			
 			// 显示第一页
-			showReviewResultPage(1);
+			showReviewResultPage(1, true);
 		}
 
 		/*** 渲染增强版全球统计*/
@@ -925,7 +925,7 @@
 		}
 
 		/*** 显示审稿结果指定页*/
-		function showReviewResultPage(pageNum) {
+		function showReviewResultPage(pageNum, firstOpen = false) {
 			if (!currentReviewData) return;
 			const reviewData = currentReviewData;
 			const closeReview = () => finishReviewResult(reviewData);
@@ -935,7 +935,11 @@
 			// 获取会议信息
 			const confInfo = paper.conferenceInfo || getConferenceInfo(extraInfo.submittedMonth || gameState.month, grade, gameState.year);
 			
-			let html = '';
+			const subject = `<header class="review-mail-subject">
+				<strong>论文槽 ${slot + 1}</strong>
+				<span class="review-paper-title">${escapeHtml(paper.title)}</span>
+			</header>`;
+			let html = pageNum === 1 ? '' : subject;
 			let pageTitle = '';
 			
 			if (pageNum === 3) {
@@ -946,7 +950,6 @@
 				html += `<div class="review-submission-summary">
 					<div class="review-summary-row"><span class="review-summary-label">投稿会议</span><strong class="review-conference-name">${confInfo.name} ${confInfo.year}</strong><span class="review-summary-label">${grade}类</span></div>
 					<div class="review-conference-fullname">${confInfo.fullName}</div>
-					<div class="review-summary-row"><span class="review-summary-label">论文标题</span><span class="review-paper-title">${paper.title}</span></div>
 				</div>`;
 
 				// 增强版全球统计
@@ -1012,7 +1015,8 @@
 				// ==================== 第一页：录用结果 + PC决定 + 分数变化 ====================
 				pageTitle = '📝 论文结果 (1/3)';
 				
-				html += renderFinalResult(accepted, acceptType, confInfo);
+				html += renderFinalResult(accepted, acceptType, confInfo, firstOpen);
+				html += subject;
 				html += renderPCMetaReview(totalReviewScore, accepted, acceptType, borderlineChance);
 				html += renderScoreChangeInfo(beforeScores, afterScores, results, ideaDecay, expDecay);
 
@@ -1258,16 +1262,18 @@
 		}
 
 		/*** 渲染最终结果*/
-		function renderFinalResult(accepted, acceptType, confInfo) {
+		function renderFinalResult(accepted, acceptType, confInfo, firstOpen = false) {
 			const tone = accepted ? ({ 'Oral': 'oral', 'Best Paper': 'best' }[acceptType] || 'poster') : 'rejected';
 			const conference = `<span>${confInfo.name} ${confInfo.year}</span>`;
 			const result = accepted
 				? `恭喜！论文被 ${conference} 接收为 <span>${acceptType}！</span>`
 				: `很遗憾，论文被 ${conference} 拒稿了`;
 			return `<div class="review-verdict ${tone}">
-				<div aria-hidden="true">${accepted ? '🎉' : '😢'}</div>
-				<strong>${result}</strong>
-				${accepted ? '' : '<small>可根据审稿意见修改后重投其他会议</small>'}
+				<span class="review-result-stamp${firstOpen ? ' is-new' : ''}" aria-hidden="true">${accepted ? '录用' : '拒稿'}</span>
+				<section>
+					<strong>${result}</strong>
+					${accepted ? '' : '<small>可根据审稿意见修改后重投其他会议</small>'}
+				</section>
 			</div>`;
 		}
 

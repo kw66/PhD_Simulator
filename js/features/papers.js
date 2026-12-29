@@ -452,12 +452,12 @@
 								</span>
 							</div>`;
 
-						html += `<div class="paper-slot active upgraded-slot">
+						html += `<div class="paper-slot active upgraded-slot" data-desk-slot="${i}">
 							<div class="slot-header">
 								<span class="slot-title" style="color:#6d28d9;"><i class="fas fa-crown"></i> 期刊槽${i + 1}</span>
 								${statusBadge}
 							</div>
-							<div class="paper-title">${paper.title}</div>
+							<div class="paper-title">${escapeQuickText(paper.title)}</div>
 							${journalProgressFlowHtml}
 							<div class="paper-actions-compact">
 								${actionButtons}
@@ -506,11 +506,13 @@
 								</span>
 							</div>`;
 
-						html += `<div class="paper-slot active">
+						const submitted = paper.submittedScore || simpleTotal;
+						html += `<div class="paper-slot active" data-desk-slot="${i}">
 							<div class="slot-header">
 								${reviewingInfo}
 							</div>
-							<div class="paper-title">${paper.title}</div>
+							<div class="paper-title">${gameState.paperSlots > 1 ? `<span class="desk-id">槽 ${i+1}</span>` : ''}${escapeQuickText(paper.title)}</div>
+							${paper.reviewing ? `<div class="desk-snapshot"><span>送审稿 <b>${submitted}</b> 分</span><span>当前稿 <b>${simpleTotal}</b> 分</span><small>评审采用送审分</small></div>` : ''}
 							${progressFlowHtml}
 							<div class="paper-actions-compact">
 								<button class="submit-btn grade-a" onclick="submitPaper(${i},'A')" ${!canSubmit?'disabled':''}>
@@ -532,6 +534,8 @@
 				}
 			}
 			container.innerHTML = html;
+			paperDesk.decorate(container);
+			updateActionButtons();
 		}
 
 		// ★★★ 新增：槽位升级功能 ★★★
@@ -955,6 +959,7 @@
                 submittedScore: 0
             };
             addLog('新论文', `在论文槽${slot + 1}开启：${title}`);
+            paperDesk.created(slot);
             renderPaperSlots();
         }
 
@@ -1083,11 +1088,16 @@
 			}
 
 			// ★★★ 修改：每10次阅读（11,21,31...）科研+1 ★★★
+			let growth = '';
 			if (gameState.readCount % 10 === 1 && gameState.readCount >= 11) {
+				const previous = gameState.research;
 				changeResearch(1);
-				result += `，看论文达到${gameState.readCount}次，科研能力+1`;
+				growth = gameState.research > previous ? '科研+' + (gameState.research - previous)
+					: gameState.isReversed && gameState.character === 'genius' ? '科研已转化' : '科研已达上限';
+				result += `，看论文达到${gameState.readCount}次，${growth}`;
 			}
 
+			paperDesk.read(ideaBonus, growth);
 			addLog('看论文', `[第${gameState.readCount}次] 认真阅读了学术论文`, result);
 			updateBuffs();
 			changeSan(-baseSanCost);
@@ -1349,11 +1359,7 @@
 				
 				// ★★★ 显示详细的分数变化过程 ★★★
 				const guaranteedCount = scoreChanges.filter(c => c.wasGuaranteed).length;
-				result += `，idea分 ${oldScore} → ${currentScore}`;
-				if (guaranteedCount > 0) {
-					// ★★★ 修改：添加明确的保底提示 ★★★
-					result += `（这次想的idea不如原本的好，还好有保底，+${guaranteedCount}）`;
-				}
+				result += paperDesk.score(index, 0, oldScore, scoreChanges);
 
 				// ★★★ 新增：画龙点睛成就检测 - 保底机制一次性提升20分 ★★★
 				const totalFloorBoost = guaranteedCount * ideaFloor;
@@ -1541,11 +1547,7 @@
 				}
 				
 				const guaranteedCount = scoreChanges.filter(c => c.wasGuaranteed).length;
-				result += `，实验分 ${oldScore} → ${currentScore}`;
-				if (guaranteedCount > 0) {
-					// ★★★ 修改：添加明确的保底提示 ★★★
-					result += `（这次实验效果不如预期，还好有保底，+${guaranteedCount}）`;
-				}
+				result += paperDesk.score(index, 1, oldScore, scoreChanges);
 
 				// ★★★ 新增：画龙点睛成就检测 - 保底机制一次性提升20分 ★★★
 				const totalFloorBoost = guaranteedCount * expFloor;
@@ -1738,11 +1740,7 @@
 				}
 				
 				const guaranteedCount = scoreChanges.filter(c => c.wasGuaranteed).length;
-				result += `，写作分 ${oldScore} → ${currentScore}`;
-				if (guaranteedCount > 0) {
-					// ★★★ 修改：添加明确的保底提示 ★★★
-					result += `（这次写得不如之前好，还好有保底，+${guaranteedCount}）`;
-				}
+				result += paperDesk.score(index, 2, oldScore, scoreChanges);
 
 				// ★★★ 新增：画龙点睛成就检测 - 保底机制一次性提升20分 ★★★
 				const totalFloorBoost = guaranteedCount * writeFloor;
